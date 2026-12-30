@@ -52,7 +52,7 @@ done
 for name in harbour-routes harbour-oura harbour-routes; do
     runuser -u defaultuser -- env PULSE_SINK=sink.null QT_LOGGING_RULES="qml.debug=true;qt.qml.warning=true;default.warning=true" HOME=/home/defaultuser XDG_DATA_HOME="$base/data" XDG_RUNTIME_DIR=/run/user/100000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/100000/dbus/user_bus_socket WAYLAND_DISPLAY=../../display/wayland-0 QT_QPA_PLATFORM=wayland sh -c 'echo $$ > "$XDG_DATA_HOME/test.pid"; exec "$1"' probe /usr/bin/$name >"$base/out" 2>&1 &
     pid=$!
-    (sleep 90; kill "$pid" 2>/dev/null || true) </dev/null >/dev/null 2>&1 &
+    (sleep 240; kill "$pid" 2>/dev/null || true) </dev/null >/dev/null 2>&1 &
     guard=$!
     wait "$pid" || { head -4 "$base/out"; exit 1; }
     kill "$guard" 2>/dev/null || true

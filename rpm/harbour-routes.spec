@@ -1,6 +1,6 @@
 Name:       harbour-routes
 Summary:    Local GPS workout recorder for Sailfish OS
-Version:    0.2.0
+Version:    0.3.0
 Release:    1
 License:    MIT
 URL:        https://github.com/miskahm/harbour-routes
@@ -46,6 +46,9 @@ rm -rf %{buildroot}
 %{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 %{_datadir}/applications/%{name}.desktop
 %changelog
+* Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.3.0-1
+- Download and render Mapsforge maps directly on the phone.
+
 * Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.2.0-1
 - Download and manage offline country maps in Routes.
 

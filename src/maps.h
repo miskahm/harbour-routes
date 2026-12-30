@@ -1,9 +1,9 @@
 #pragma once
-#include <QCryptographicHash>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QSaveFile>
 #include <QTimer>
+#include <QUrl>
 #include <QVariant>
 
 class Maps : public QObject {
@@ -14,7 +14,9 @@ class Maps : public QObject {
     Q_PROPERTY(double progress READ progress NOTIFY changed)
 
 public:
-    Maps(QString directory, QString catalogue, quint16 port = 38764);
+    Maps(QString directory, QString catalogue,
+        QUrl source
+        = QUrl("https://ftp-stud.hs-esslingen.de/pub/Mirrors/download.mapsforge.org/maps/v5/europe/"));
     QVariantList regions() const;
     QString active() const { return current; }
     QString message() const { return status; }
@@ -30,14 +32,15 @@ private:
     void consume();
     void finish();
     void stop(QString message);
-    QString path(QString id) const { return dir + "/" + id + ".atlas"; }
+    QString path(QString id) const { return dir + "/" + id + ".map"; }
+    QString installedPath(QString id) const;
     QString dir, current, status;
-    quint16 serverPort;
+    QUrl base;
     QMap<QString, QVariantMap> catalogue;
     QNetworkAccessManager network;
     QNetworkReply* reply = nullptr;
     QTimer timeout;
     QScopedPointer<QSaveFile> output;
-    QCryptographicHash hash { QCryptographicHash::Sha256 };
+    QByteArray header;
     qint64 expected = 0, received = 0;
 };

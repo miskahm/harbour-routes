@@ -1,6 +1,7 @@
 #include "maps.h"
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QDataStream>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -12,20 +13,29 @@ int main(int argc, char** argv)
     QTemporaryDir tmp;
     QTcpServer server;
     assert(tmp.isValid() && server.listen(QHostAddress::LocalHost));
-    QByteArray data(600000, 'm');
-    auto digest = QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex();
+    QByteArray data;
+    QDataStream out(&data, QIODevice::WriteOnly);
+    out.writeRawData("mapsforge binary OSM",20);
+    out << quint32(0) << quint32(5) << quint64(600000) << quint64(0)
+        << qint32(59000000) << qint32(24000000) << qint32(59100000) << qint32(24100000)
+        << quint16(256) << quint8(8);
+    out.writeRawData("Mercator",8);
+    out << quint8(0) << quint16(0) << quint16(0) << quint8(1)
+        << quint8(14) << quint8(12) << quint8(21);
+    quint64 size = data.size() + 16;
+    out << size << quint64(600000-size);
+    out.device()->seek(20);
+    out << quint32(size-24);
+    data.append(QByteArray(600000-data.size(),0));
     QFile manifest(tmp.filePath("maps.json"));
     assert(manifest.open(QIODevice::WriteOnly));
-    manifest.write("[{\"name\":\"Test\",\"id\":\"test\",\"bytes\":600000,\"sha256\":\"" + digest
-        + "\"},"
-          "{\"name\":\"Other\",\"id\":\"../other\",\"bytes\":600000,\"sha256\":\""
-        + digest + "\"}]");
+    manifest.write(R"([{"name":"Test","id":"test","bytes":599999},{"name":"Other","id":"../other","bytes":600000}])");
     manifest.close();
-    Maps maps(tmp.path(), manifest.fileName(), server.serverPort());
+    Maps maps(tmp.path(), manifest.fileName(), QUrl(QString("http://127.0.0.1:%1/").arg(server.serverPort())));
     assert(maps.regions().size() == 1);
     maps.download("../other");
     assert(maps.active().isEmpty());
-    auto path = tmp.filePath("test.atlas");
+    auto path = tmp.filePath("test.map");
     int changes = 0;
     QObject::connect(&maps, &Maps::mapsChanged, [&] { changes++; });
     QByteArray response;
@@ -35,7 +45,7 @@ int main(int argc, char** argv)
         QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
             if (!socket->canReadLine())
                 return;
-            assert(socket->readLine().startsWith("GET /test.atlas HTTP/"));
+            assert(socket->readLine().startsWith("GET /test.map HTTP/"));
             socket->readAll();
             socket->write(response);
             if (!stall)

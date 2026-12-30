@@ -40,3 +40,4 @@ workouts-v*.json
 .env
 .env.*
 *.log
+*.map

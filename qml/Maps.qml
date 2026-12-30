@@ -40,7 +40,7 @@ Page {
                 wrapMode: Text.Wrap
                 color: Chart.colors.ink2
                 font.pixelSize: Theme.fontSizeSmall
-                text: "Connect the Routes SSH tunnel to download. Installed maps work offline and appear automatically on your routes."
+                text: "Download a country from Mapsforge over Wi-Fi or mobile data. Sizes are estimates. Keep Routes open until the map is ready."
             }
         }
         delegate: Item {
@@ -59,7 +59,7 @@ Page {
                     font.pixelSize: Theme.fontSizeSmall
                     color: modelData.installed ? Chart.colors.good : Chart.colors.muted
                     text: (downloading ? Math.floor(mapStore.progress*100) + "% of "
-                          : modelData.installed ? (modelData.sizeMatches ? "Installed · " : "Different edition · ") : "")
+                          : modelData.installed ? "Installed · " : "")
                           + (modelData.bytes/1048576).toFixed(1) + " MiB"
                 }
             }
@@ -82,7 +82,7 @@ Page {
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Chart.colors.muted
-            text: "© OpenStreetMap contributors · ODbL 1.0\nopenstreetmap.org/copyright · Geofabrik extracts"
+            text: "© OpenStreetMap contributors · ODbL 1.0\nopenstreetmap.org/copyright · Mapsforge"
         }
         VerticalScrollDecorator {}
     }

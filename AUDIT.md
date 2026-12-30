@@ -1,4 +1,12 @@
-# Routes 0.2.0 review
+# Routes 0.3.0 and Oura 0.3.1 verification
+
+This update supersedes the local server and Oura recommendations in the historical review below.
+
+- Routes now downloads [Mapsforge](https://download.mapsforge.org/) v5 files over HTTPS on the phone. The SSH service was stopped before the test. A real Estonia download and confirmed deletion passed on Jolla Phone 2. Finland’s existing atlas remains installed. The host rendered Tallinn from a complete map and checked the seven other capitals with their real map headers and sampled tiles. The HTTP fixture covers failures, cancellation, redirects, changed content length, malformed headers and atomic installation. Both regular and sanitized tests passed.
+- Oura links the Rust backend into its executable. A child process runs the CLI before Qt initialization. The static archive is regenerated with the lockfile during the build. The versioned external D-Bus dependency is gone. The embedded client now needs maintenance with app updates.
+- Both RPMs passed Harbour validation, RPM lint and installed file checks. Both apps passed the isolated summary exchange test. The Rust suite passed 28 unit tests and host smoke checks. On the phone, a Bluetooth scan succeeded and the installed backend returned summaries and hourly heart rate from a synthetic database. No live pairing or ring sync was performed. The phone did not acquire an accurate GPS fix during the short tests. The device harness runs outside SailJail.
+
+## Historical review of Routes 0.2.0
 
 Reviewed on 30 December 2026 for Sailfish OS 5.2, aarch64. The scope covered Routes C++, QML, JavaScript, the map converter and transfer path, storage, permissions, desktop and RPM packaging, host tests and phone harness. Oura coverage was limited to the exchange, build design and RPM checks.
 

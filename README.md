@@ -35,9 +35,9 @@ Install the [RPM](https://github.com/miskahm/harbour-routes/releases/latest) on 
 
 ## Offline maps
 
-In the local 0.2.0 build, open **Offline maps**, choose a country and press **Download**. The catalogue covers Denmark, Estonia, Finland, Iceland, Latvia, Lithuania, Norway and Sweden. You can cancel a transfer or remove a map without deleting workouts. The existing Finland map stays in place. The public 0.1.0 release still uses [manual Finland installation](https://github.com/miskahm/harbour-routes/tree/v0.1.0#offline-maps).
+In the local 0.3.0 build, open **Offline maps**, choose a country and press **Download**. The catalogue covers Denmark, Estonia, Finland, Iceland, Latvia, Lithuania, Norway and Sweden. You can cancel a transfer or remove a map without deleting workouts. The existing Finland map stays in place. The public 0.1.0 release still uses [manual Finland installation](https://github.com/miskahm/harbour-routes/tree/v0.1.0#offline-maps).
 
-The local build gets maps from a [workstation over SSH](BUILDING.md#local-map-server). Allow **Internet** for the connection and keep Routes open during the transfer. After installation, the map follows your position automatically and works offline. Outside the installed regions you can still record, review and export your track.
+The phone downloads [Mapsforge maps](https://download.mapsforge.org/) directly over HTTPS from the Esslingen mirror. No computer or tunnel is needed. Wi-Fi is recommended for large downloads. Allow **Internet** for the connection and keep Routes open during the transfer. After installation, the map follows your position automatically and works offline. Outside the installed regions you can still record, review and export your track.
 
 ## Connect Oura
 
@@ -52,7 +52,7 @@ Each share replaces the sending app's snapshot. Share again after changes or del
 
 ## Privacy
 
-Only a manual map download makes a network request. Routes requests the selected country file on the phone’s loopback interface. It sends no GPS points, workouts or ring data to the map server. Sailfish positioning services follow your system settings.
+Only a manual map download makes a network request. The mirror sees your IP address and the requested country. It sends no GPS points, workouts or ring data to the map server. Sailfish positioning services follow your system settings.
 
 - **Private history** lives in `~/.local/share/harbour-routes/harbour-routes/routes.db`.
 - **Shared summaries** live in `Documents/Routes/workouts-v1.json` and `Documents/Routes/oura-v1.json`. These plaintext files exclude GPS points, ring keys and raw ring events. Other apps with Documents access can read them.
@@ -60,4 +60,4 @@ Only a manual map download makes a network request. Routes requests the selected
 
 ## Development and licensing
 
-See [Building and testing](BUILDING.md) for SDK setup, tests and map conversion. The app is [MIT licensed](LICENSE) and reuses interface components from [harbour-oura](https://github.com/miskahm/harbour-oura). The optional maps use [Geofabrik extracts](https://download.geofabrik.de/europe/) of OpenStreetMap data and are distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+See [Building and testing](BUILDING.md) for SDK setup, tests and map conversion. The app is [MIT licensed](LICENSE) and reuses interface components from [harbour-oura](https://github.com/miskahm/harbour-oura). Maps use [OpenStreetMap data](https://www.openstreetmap.org/copyright) and are distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

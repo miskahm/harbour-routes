@@ -19,8 +19,15 @@ MapView::MapView() { reload(); }
 void MapView::reload()
 {
     index.clear();
+    maps.clear();
     cachedScale = 0;
     QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    for (const auto& file : dir.entryList(QStringList { "*.map" }, QDir::Files)) {
+        QFile f(dir.filePath(file));
+        Mapsforge map;
+        if (f.open(QIODevice::ReadOnly) && map.parse(f.read(65536), f.size()))
+            maps.insert(f.fileName(), map);
+    }
     for (const auto& file : dir.entryList(QStringList { "*.atlas" }, QDir::Files)) {
         QFile f(dir.filePath(file));
         if (!f.open(QIODevice::ReadOnly))
@@ -113,10 +120,6 @@ void MapView::moveBy(double dx, double dy)
     manual = true;
     update();
 }
-struct Feature {
-    QPolygonF line;
-    QString name;
-};
 void MapView::render(QPainter& p, QSize size)
 {
     p.fillRect(QRect(QPoint(), size), QColor("#1d1b19"));
@@ -126,6 +129,8 @@ void MapView::render(QPainter& p, QSize size)
     QVector<Feature> layers[10];
     QFile f;
     bool covered = false;
+    for (auto it = maps.constBegin(); it != maps.constEnd(); ++it)
+        covered |= it.value().render(it.key(), center, scale, size, layers);
     if (!index.isEmpty() && scale >= 220) {
         for (int x = qFloor(min.x()); x <= qFloor(max.x()); x++)
             for (int y = qFloor(min.y()); y <= qFloor(max.y()); y++) {
@@ -233,7 +238,8 @@ void MapView::render(QPainter& p, QSize size)
     if (!covered) {
         p.setPen(Qt::white);
         p.drawText(QRect(QPoint(), size), Qt::AlignTop | Qt::AlignHCenter,
-            index.isEmpty() || scale >= 220 ? "Route only · no offline map" : "Zoom in for streets");
+            (index.isEmpty() && maps.isEmpty()) || scale >= 220 ? "Route only · no offline map"
+                                                                : "Zoom in for streets");
     }
 }
 void MapView::paint(QPainter* p)

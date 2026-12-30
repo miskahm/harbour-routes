@@ -19,7 +19,7 @@
         function installed() {
             var rows = mapStore.regions
             for (var i=0; i<rows.length; ++i)
-                if (rows[i].id === "estonia") return rows[i].installed && rows[i].sizeMatches
+                if (rows[i].id === "estonia") return rows[i].installed
             return false
         }
         onTriggered: {

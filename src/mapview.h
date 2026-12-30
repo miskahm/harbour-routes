@@ -1,4 +1,5 @@
 #pragma once
+#include "mapsforge.h"
 #include <QHash>
 #include <QImage>
 #include <QPolygonF>
@@ -44,4 +45,5 @@ private:
         quint32 offset = 0, length = 0;
     };
     QHash<int, Cell> index;
+    QMap<QString, Mapsforge> maps;
 };

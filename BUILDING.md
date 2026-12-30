@@ -24,21 +24,17 @@ Set `SFBUILD_CONTAINER` and `SFBUILD_TARGET` to override those defaults. The scr
 
 ## Tests
 
-Run `./tests/run.sh` with Bash, g++, pkg-config, Qt 5 Core, Network and SQL development files, moc, Node.js and the SQLite driver. Set `SANITIZE=1` for AddressSanitizer and UndefinedBehaviorSanitizer. These tests use temporary storage, synthetic fixes, a local HTTP fixture and the actual JavaScript display functions.
+Run `./tests/run.sh` with Bash, g++, pkg-config, Qt 5 Core, Gui, Network and SQL development files, moc, Node.js and the SQLite driver. Set `SANITIZE=1` for AddressSanitizer and UndefinedBehaviorSanitizer. These tests use temporary storage, synthetic fixes, a local HTTP fixture and the actual JavaScript display functions.
 
-With both apps installed, run `tests/phone.sh root@phone`. Optionally pass a candidate Routes RPM as the second argument. Set `MAP_TEST=1` with the tunnel running for the Estonia download and removal test. The host needs sqlite3, OpenSSH and bsdtar for RPM extraction. Set `SSH_KEY` to override the default Ed25519 key. The harness launches the apps as defaultuser in a private mount namespace, substitutes test data and Documents, mutes workout cues and briefly activates positioning. It fails on missing expected exports, broken assertions and QML errors. A live GPS fix is reported separately. This test runs outside SailJail.
+With both apps installed, run `tests/phone.sh root@phone`. Optionally pass a candidate Routes RPM as the second argument. Set `MAP_TEST=1` to download Estonia directly on the phone (about 107 MiB) and test removal. The host needs sqlite3, OpenSSH and bsdtar for RPM extraction. Set `SSH_KEY` to override the default Ed25519 key. The harness launches the apps as defaultuser in a private mount namespace, substitutes test data and Documents, mutes workout cues and briefly activates positioning. It fails on missing expected exports, broken assertions and QML errors. A live GPS fix is reported separately. This test runs outside SailJail.
 
-## Local map server
+## Phone downloads
 
-Run `tools/build-maps.sh` to create the eight country maps and regenerate `qml/maps.json` before building the RPM. It reuses existing files in `build/regions`. Rebuilding from newer Geofabrik extracts changes the hashes, so rebuild the RPM when the catalogue changes. The converter needs the dependencies below. Budget several GB for extracts and working space.
+The app requests the chosen country directly from the [Mapsforge mirror](https://ftp-stud.hs-esslingen.de/pub/Mirrors/download.mapsforge.org/maps/v5/europe/) over HTTPS. The bundled catalogue gives approximate sizes. The transfer checks the live response length and available space, then verifies the v5 header, declared file length, bounding box and zoom intervals before atomic installation. Files can change upstream. The app relies on HTTPS for authenticity and does not pin a separate checksum. Retry an interrupted download from the start.
 
-```sh
-tools/serve-maps.sh root@phone
-```
+The renderer reads visible ways and street names from the most detailed tile index. It skips POIs and inner polygon rings. The [format specification](https://github.com/mapsforge/mapsforge/blob/master/docs/Specification-Binary-Map-File.md) describes the coordinate and tag encodings. Run `tests/render.sh directory` with downloaded country files to exercise the renderer.
 
-Keep this command running during downloads. It checks the files against the catalogue and exposes only verified country files. The server and SSH reverse forward both bind to loopback port 38764. No router configuration or public hosting is required. Stop with Ctrl+C. If SSH disconnects, rerun the command and retry the download. The phone checks the size and SHA-256 from the installed RPM before committing a file. Downloads restart from the beginning after interruption.
-
-## Build a regional map
+## Optional legacy atlas conversion
 
 The converter needs a C++17 compiler, Qt 5 Gui development files, libosmium, protozero, Boost headers, zlib and pkg-config. Choose a regional OpenStreetMap PBF from [Geofabrik](https://download.geofabrik.de/). For example, to build Finland, run these commands from the repository root.
 

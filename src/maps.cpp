@@ -1,29 +1,30 @@
 #include "maps.h"
+#include "mapsforge.h"
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkProxy>
+
 #include <QRegularExpression>
 #include <QStorageInfo>
 
-Maps::Maps(QString directory, QString manifest, quint16 port)
+Maps::Maps(QString directory, QString manifest, QUrl source)
     : dir(directory)
-    , serverPort(port)
+    , base(source)
 {
-    network.setProxy(QNetworkProxy::NoProxy);
+
     timeout.setSingleShot(true);
     timeout.setInterval(30000);
     connect(&timeout, &QTimer::timeout, this,
         [this] { stop("Map transfer timed out. Check the connection and retry."); });
     QFile file(manifest);
     if (file.open(QIODevice::ReadOnly)) {
-        const QRegularExpression slug("^[a-z]{2,32}$"), digest("^[a-f0-9]{64}$");
+        const QRegularExpression slug("^[a-z]{2,32}$");
         for (auto item : QJsonDocument::fromJson(file.readAll()).array()) {
             auto row = item.toObject();
             auto id = row.value("id").toString();
-            if (slug.match(id).hasMatch() && digest.match(row.value("sha256").toString()).hasMatch()
-                && row.value("bytes").toInt() > 20 && !row.value("name").toString().isEmpty())
+            if (slug.match(id).hasMatch() && row.value("bytes").toInt() > 20
+                && !row.value("name").toString().isEmpty())
                 catalogue.insert(id, row.toVariantMap());
         }
     }
@@ -31,13 +32,20 @@ Maps::Maps(QString directory, QString manifest, quint16 port)
         status = "No map catalogue installed";
 }
 
+QString Maps::installedPath(QString id) const
+{
+    auto legacy = dir + "/" + id + ".atlas";
+    return !QFileInfo::exists(path(id)) && QFileInfo::exists(legacy) ? legacy : path(id);
+}
+
 QVariantList Maps::regions() const
 {
     QVariantList rows;
     for (auto region : catalogue) {
-        QFileInfo file(path(region.value("id").toString()));
+        QFileInfo file(installedPath(region.value("id").toString()));
         region.insert("installed", file.isFile());
-        region.insert("sizeMatches", file.size() == region.value("bytes").toLongLong());
+        if (file.isFile())
+            region.insert("bytes", file.size());
         rows.append(region);
     }
     return rows;
@@ -61,9 +69,10 @@ void Maps::download(QString id)
     current = id;
     status.clear();
     received = 0;
-    hash.reset();
-    // Only the loopback end of the user's SSH tunnel. Never forward via a system proxy.
-    QNetworkRequest request(QUrl(QString("http://127.0.0.1:%1/%2.atlas").arg(serverPort).arg(id)));
+    header.clear();
+    QNetworkRequest request(base.resolved(QUrl(id + ".map")));
+    request.setRawHeader("User-Agent", "harbour-routes/0.3.0 (Sailfish OS)");
+    request.setRawHeader("Accept-Encoding", "identity");
 #if QT_VERSION >= QT_VERSION_CHECK(5, 9, 0)
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
 #endif
@@ -78,8 +87,16 @@ void Maps::download(QString id)
 void Maps::consume()
 {
     if (!reply || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200)
-        return stop("Map unavailable. Check the map server.");
+        return stop("Map unavailable. Try again later.");
     timeout.start();
+    if (!received) {
+        expected = reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
+        if (expected < 100 || expected > 4LL * 1024 * 1024 * 1024)
+            return stop("Invalid map size");
+        QStorageInfo disk(dir);
+        if (disk.isValid() && disk.bytesAvailable() < expected + 16 * 1024 * 1024)
+            return stop("Not enough free space for this map");
+    }
     auto previous = received * 100 / expected;
     while (reply->bytesAvailable()) {
         auto chunk = reply->read(65536);
@@ -88,7 +105,8 @@ void Maps::consume()
         if (output->write(chunk) != chunk.size())
             return stop("Could not write map. Check free space.");
         received += chunk.size();
-        hash.addData(chunk);
+        if (header.size() < 65536)
+            header.append(chunk.left(65536 - header.size()));
     }
     if (received * 100 / expected != previous)
         emit changed();
@@ -97,13 +115,13 @@ void Maps::consume()
 void Maps::finish()
 {
     if (reply->error() != QNetworkReply::NoError)
-        return stop("Cannot reach the map server. Start the Routes tunnel and retry.");
+        return stop("Map download failed. Check your connection and retry.");
     consume();
     if (!reply)
         return;
-    if (received != expected
-        || hash.result().toHex() != catalogue.value(current).value("sha256").toByteArray())
-        return stop("Map verification failed. Check the catalogue version.");
+    Mapsforge map;
+    if (received != expected || !map.parse(header, received))
+        return stop("Incomplete or invalid Mapsforge file");
     if (!output->commit())
         return stop("Could not install map");
     stop(catalogue.value(current).value("name").toString() + " is ready offline");
@@ -136,7 +154,7 @@ void Maps::remove(QString id)
 {
     if (reply || !catalogue.contains(id))
         return;
-    if (!QFile::remove(path(id)))
+    if (!QFile::remove(installedPath(id)))
         return stop("Could not remove map");
     stop("Map removed. Workouts are unchanged.");
     emit mapsChanged();
