@@ -10,6 +10,7 @@ class Tracker : public QObject {
     Q_OBJECT
     Q_PROPERTY(int countdown READ countdown NOTIFY countdownChanged)
     Q_PROPERTY(bool sounds READ sounds WRITE setSounds NOTIFY soundsChanged)
+    Q_PROPERTY(int milestoneKm READ milestoneKm WRITE setMilestoneKm NOTIFY milestoneKmChanged)
     Q_PROPERTY(bool running READ running NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap region READ region NOTIFY changed)
     Q_PROPERTY(QVariantMap live READ live NOTIFY changed)
@@ -21,6 +22,8 @@ public:
     int countdown() const { return remaining; }
     bool sounds() const { return audible; }
     void setSounds(bool enabled);
+    int milestoneKm() const { return intervalKm; }
+    void setMilestoneKm(int km);
     Q_INVOKABLE void cancelStart();
     bool running() const { return active; }
     QVariantMap region() const { return approximate; }
@@ -40,6 +43,7 @@ public:
 signals:
     void countdownChanged();
     void soundsChanged();
+    void milestoneKmChanged();
     void cue(QString sound);
     void stateChanged();
     void changed();
@@ -57,6 +61,7 @@ private:
     QTimer tick, startTimer;
     int remaining = 0;
     bool audible = true;
+    int intervalKm = 1;
     bool active = false, newSegment = true, ready = false;
     int current = 0;
     qint64 duration = 0, lastTime = 0, lastSignal = 0, began = 0;

@@ -10,6 +10,8 @@
 
 static qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 
+static bool validInterval(int km) { return km == 0 || km == 1 || km == 5 || km == 10; }
+
 Tracker::Tracker(QString path)
 {
     db = QSqlDatabase::addDatabase("QSQLITE", QUuid::createUuid().toString());
@@ -29,6 +31,9 @@ Tracker::Tracker(QString path)
         auto pref = query("SELECT value FROM preferences WHERE name='sounds'");
         if (pref.next())
             audible = pref.value(0).toBool();
+        auto interval = query("SELECT value FROM preferences WHERE name='milestoneKm'");
+        if (interval.next() && validInterval(interval.value(0).toInt()))
+            intervalKm = interval.value(0).toInt();
     }
     startTimer.setTimerType(Qt::PreciseTimer);
     connect(&startTimer, &QTimer::timeout, this, [this] {
@@ -120,6 +125,16 @@ void Tracker::setSounds(bool enabled)
         return;
     audible = enabled;
     emit soundsChanged();
+}
+
+void Tracker::setMilestoneKm(int km)
+{
+    if (!validInterval(km) || km == intervalKm)
+        return;
+    if (!query("INSERT OR REPLACE INTO preferences(name,value) VALUES('milestoneKm',?)", { km }).isActive())
+        return;
+    intervalKm = km;
+    emit milestoneKmChanged();
 }
 
 void Tracker::play(const QString& name)
@@ -265,6 +280,7 @@ void Tracker::fix(double lat, double lon, double accuracy, qint64 stamp)
         report(db.lastError().text());
         return;
     }
+    const double previous = meters;
     meters += step;
     if (!checkpoint()
         || !query("INSERT INTO fixes VALUES(?,?,?,?,?,?,?)",
@@ -272,7 +288,7 @@ void Tracker::fix(double lat, double lon, double accuracy, qint64 stamp)
             .isActive()
         || !db.commit()) {
         db.rollback();
-        meters -= step;
+        meters = previous;
         pause();
         report("GPS storage failed • paused");
         return;
@@ -281,6 +297,15 @@ void Tracker::fix(double lat, double lon, double accuracy, qint64 stamp)
     longitude = lon;
     lastTime = stamp;
     newSegment = false;
+
+    // Compare committed distances so recovery and changes to sound settings never replay old milestones.
+    if (intervalKm > 0) {
+        const int km = int(meters / 1000);
+        if (km / intervalKm > int(previous / 1000) / intervalKm) {
+            const int milestone = km - km % intervalKm;
+            play(milestone % 10 == 0 ? "km10" : milestone % 5 == 0 ? "km5" : "km");
+        }
+    }
     report("");
     emit changed();
 }

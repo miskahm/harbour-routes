@@ -1,7 +1,7 @@
 Name:       harbour-routes
 Summary:    Local GPS workout recorder for Sailfish OS
 Version:    0.1.0
-Release:    7
+Release:    8
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
 
@@ -43,6 +43,9 @@ rm -rf %{buildroot}
 %{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 %{_datadir}/applications/%{name}.desktop
 %changelog
+* Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.1.0-8
+- Add selectable kilometre alerts with distinct 5 km and 10 km chimes.
+
 * Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.1.0-7
 - Add a cancellable run countdown and optional workout sound cues.
 

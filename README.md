@@ -13,6 +13,8 @@ Native Qt 5.6 / Silica GPS recorder for Jolla Phone 2 (Sailfish 5.2 aarch64). Th
 
 Use **Workout sounds** to turn the countdown beeps and start, pause, resume and save cues on or off. The preference persists across launches. The visual countdown works when muted.
 
+With **Workout sounds** enabled, choose **Distance alerts** for all activity types. The default is every kilometre. Choose 5 km or 10 km for fewer alerts, or Off to keep just the countdown and workout controls. Ordinary kilometres play one chime, multiples of 5 play two and multiples of 10 play three. Routes remembers the interval. Only newly crossed milestones trigger sounds, including after a pause or recovery.
+
 The database is `~/.local/share/harbour-routes/harbour-routes/routes.db`. Accepted fixes and time are committed together. Without new points the timer is checkpointed every ten seconds. Fixes older than 15 seconds, fixes with unknown accuracy or uncertainty over 40 m, small jitter and unlikely speeds are filtered. A pause or gap over 30 seconds starts a separate GPX segment. GPS drift can still affect distance. The map shows streets, paths and selected features, without routing or turn instructions.
 
 ## Oura exchange

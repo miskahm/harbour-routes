@@ -22,7 +22,7 @@ int main(int argc, char** argv)
     Tracker tracker(dir + "/routes.db");
     Exchange exchange(false);
     QHash<QString, QSoundEffect*> sounds;
-    for (const QString& name : QStringList { "tick", "go", "pause", "save" }) {
+    for (const QString& name : QStringList { "tick", "go", "pause", "save", "km", "km5", "km10" }) {
         auto sound = new QSoundEffect(app.data());
         sound->setVolume(0.65);
         sound->setSource(SailfishApp::pathTo("qml/sounds/" + name + ".wav"));

@@ -1,11 +1,91 @@
 #include "exchange.h"
 #include "tracker.h"
 #include <QCoreApplication>
-#include <QTemporaryDir>
 #include <QEventLoop>
+#include <QTemporaryDir>
 #include <QThread>
 #include <QXmlStreamReader>
 #include <cassert>
+
+// Seed recovered runs just below kilometre boundaries, then feed real GPS code.
+static void checkMilestones(const QString& path)
+{
+    {
+        Tracker defaults(path);
+        assert(defaults.milestoneKm() == 1);
+    }
+    const QString seed = "seed";
+    {
+        auto db = QSqlDatabase::addDatabase("QSQLITE", seed);
+        db.setDatabaseName(path);
+        assert(db.open());
+        struct Case {
+            int km;
+            int interval;
+            const char* expected;
+        };
+        for (auto c : { Case { 1, 1, "km" }, Case { 4, 5, "" }, Case { 5, 1, "km5" }, Case { 5, 5, "km5" },
+                 Case { 5, 10, "" }, Case { 10, 1, "km10" }, Case { 10, 5, "km10" }, Case { 10, 10, "km10" },
+                 Case { 11, 1, "km" }, Case { 15, 5, "km5" }, Case { 20, 10, "km10" }, Case { 20, 0, "" } }) {
+            QSqlQuery q(db);
+            assert(q.exec("DELETE FROM fixes"));
+            assert(q.exec("DELETE FROM workouts"));
+            assert(q.exec(QString("INSERT INTO workouts(sport,started,meters) VALUES('Run',0,%1)")
+                    .arg(c.km * 1000 - 6)));
+            QStringList cues;
+            auto connectCues = [&](Tracker& t) {
+                QObject::connect(&t, &Tracker::cue, [&](QString sound) {
+                    if (sound.startsWith("km"))
+                        cues.append(sound);
+                });
+            };
+            {
+                Tracker t(path);
+                t.setMilestoneKm(c.interval);
+                t.setMilestoneKm(-1);
+                assert(t.milestoneKm() == c.interval);
+                connectCues(t);
+                t.resume();
+                auto now = QDateTime::currentMSecsSinceEpoch();
+                t.fix(60, 25, 5, now);
+                t.fix(60, 25.0002, 75, now + 1000);
+                assert(cues.isEmpty());
+                t.fix(60, 25.0002, 5, now + 2000);
+                t.pause();
+                t.resume();
+                t.fix(60, 25.0004, 5, now + 3000);
+                t.fix(60, 25.0006, 5, now + 5000);
+            }
+            {
+                Tracker t(path);
+                assert(t.milestoneKm() == c.interval);
+                connectCues(t);
+                t.resume();
+                auto now = QDateTime::currentMSecsSinceEpoch();
+                now += 6000;
+                t.fix(60, 25.0008, 5, now);
+                t.fix(60, 25.0010, 5, now + 2000);
+                assert(t.running() && t.live()["meters"].toDouble() > c.km * 1000 + 20);
+            }
+            assert(cues == (*c.expected ? QStringList { c.expected } : QStringList { }));
+        }
+        assert(QSqlQuery(db).exec("DELETE FROM fixes"));
+        assert(QSqlQuery(db).exec("UPDATE workouts SET meters=999"));
+        Tracker muted(path);
+        muted.setMilestoneKm(1);
+        muted.setSounds(false);
+        QStringList sounds;
+        QObject::connect(&muted, &Tracker::cue, [&](QString sound) { sounds << sound; });
+        muted.resume();
+        auto now = QDateTime::currentMSecsSinceEpoch();
+        muted.fix(60, 25, 5, now);
+        muted.fix(60, 25.0002, 5, now + 2000);
+        muted.setSounds(true);
+        muted.fix(60, 25.0004, 5, now + 4000);
+        assert(sounds.isEmpty() && muted.live()["meters"].toDouble() > 1000);
+    }
+    QSqlDatabase::removeDatabase(seed);
+}
 
 int main(int argc, char** argv)
 {
@@ -14,6 +94,7 @@ int main(int argc, char** argv)
     qputenv("HOME", tmp.path().toUtf8());
     qputenv("XDG_CONFIG_HOME", tmp.path().toUtf8());
     QCoreApplication app(argc, argv);
+    checkMilestones(tmp.filePath("milestones.db"));
     QString db = tmp.filePath("test.db");
     int id;
     {
@@ -38,8 +119,8 @@ int main(int argc, char** argv)
         t.start("Run");
         loop.exec();
         assert(t.running() && elapsed.elapsed() >= 2990 && t.live()["ms"].toInt() < 250);
-        assert((counts == QList<int>{3, 2, 1, 0}));
-        assert((sounds == QStringList{"tick", "tick", "tick", "go"}));
+        assert((counts == QList<int> { 3, 2, 1, 0 }));
+        assert((sounds == QStringList { "tick", "tick", "tick", "go" }));
         id = t.live()["id"].toInt();
         qint64 time = QDateTime::currentMSecsSinceEpoch();
         t.fix(60, 25, 90, time);
@@ -60,7 +141,7 @@ int main(int argc, char** argv)
         assert(t.live()["ms"] == ms);
         t.resume();
         assert(t.running() && t.countdown() == 0);
-        assert((sounds.mid(4) == QStringList{"pause", "go"}));
+        assert((sounds.mid(4) == QStringList { "pause", "go" }));
         t.setSounds(false);
         t.fix(61, 26, 5, time + 5000);
         assert(t.live()["meters"].toDouble() == distance);
