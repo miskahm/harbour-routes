@@ -2,7 +2,7 @@
 # Runs unpacked QML over the installed packages in a private mount namespace.
 set -eu
 cd "$(dirname "$0")"
-host=${1:-jolla2}
+host=${1:?Usage: tests/phone.sh root@phone}
 remote=$(ssh "$host" 'mktemp -d /tmp/routes-test.XXXXXXXX')
 [[ $remote =~ ^/tmp/routes-test\.[A-Za-z0-9]+$ ]]
 dir=$(mktemp -d)

@@ -23,3 +23,20 @@ install_manifest.txt
 *.swp
 *~
 .DS_Store
+
+# Local activity data, exports, map sources and credentials
+*.db
+*.db-*
+*.sqlite*
+*.gpx
+*.fit
+*.tcx
+*.atlas
+*.osm.pbf
+oura-v*.json
+workouts-v*.json
+*.key
+*.pem
+.env
+.env.*
+*.log
