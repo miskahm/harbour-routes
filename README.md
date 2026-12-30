@@ -4,8 +4,6 @@ Record runs, walks, rides and hikes on your phone. Routes uses GPS, stores worko
 
 [Latest published aarch64 RPM](https://github.com/miskahm/harbour-routes/releases/latest) · [Offline maps](#offline-maps) · [Connect Oura](#connect-oura)
 
-The screenshots and instructions below show the 0.5.0 source build. The published RPM may be older.
-
 <p>
   <img src="screenshots/dashboard.png" width="240" alt="Weekly distance, activity selector and workout history">
   <img src="screenshots/session.png" width="240" alt="Paused run with distance, pace, active time and resume or save actions">
@@ -49,7 +47,7 @@ Install an [RPM](https://github.com/miskahm/harbour-routes/releases/latest) or [
 
 Open **Maps** in the bottom row, search for a country or region and tap **Download**. Use **Show** to browse by region or see only installed maps. The catalogue includes all 416 files in the [Mapsforge v5 directory](https://download.mapsforge.org/maps/v5/) as of 30 December 2026. **World overview** shows coastlines at wide zoom levels. Download a regional map for streets.
 
-You can cancel a download or remove a map without deleting workouts. Maps installed in earlier versions remain available. The public 0.1.0 release still uses [manual Finland installation](https://github.com/miskahm/harbour-routes/tree/v0.1.0#offline-maps).
+You can cancel a download or remove a map without deleting workouts. Maps installed in earlier versions remain available.
 
 The phone downloads [Mapsforge maps](https://download.mapsforge.org/) directly over HTTPS from the Esslingen mirror. No computer or tunnel is needed. Wi-Fi is recommended for large downloads. Allow **Internet** for the connection and keep Routes open during the transfer. After installation, the map follows your position automatically and works offline. Outside the installed regions you can still record, review and export your track.
 
