@@ -71,3 +71,16 @@ function daily(history, today) {
     }
     return days
 }
+
+function shortDate(iso) {
+    var parts = iso.split("-")
+    var day = new Date(+parts[0], +parts[1]-1, +parts[2])
+    return Qt.formatDate(day, day.getFullYear() === new Date().getFullYear() ? "d MMM" : "d MMM yyyy")
+}
+
+function seconds(time) {
+    var parts = time.split(":")
+    var value = 0
+    for (var i=0; i<parts.length; i++) value = value*60 + Number(parts[i])
+    return value
+}

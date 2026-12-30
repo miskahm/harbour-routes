@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "Chart.js" as Chart
 
 // Two-or-more option segmented pill control (Sleep / Activity).
 Item {
@@ -27,17 +28,17 @@ Item {
                 height: row.height
                 radius: height / 2
                 color: index === root.currentIndex
-                       ? Theme.rgba(Theme.primaryColor, 0.14)
-                       : "transparent"
-                border.width: index === root.currentIndex ? 0 : 1
-                border.color: Theme.rgba(Theme.primaryColor, 0.14)
+                       ? Chart.colors.tint
+                       : Chart.colors.card
+                border.width: index === root.currentIndex ? 2 : 0
+                border.color: Chart.colors.good
 
                 Label {
                     anchors.centerIn: parent
                     text: modelData
                     color: index === root.currentIndex
-                           ? Theme.primaryColor
-                           : Theme.secondaryColor
+                           ? Chart.colors.good
+                           : Chart.colors.ink2
                     font.pixelSize: Theme.fontSizeSmall
                     font.bold: index === root.currentIndex
                 }

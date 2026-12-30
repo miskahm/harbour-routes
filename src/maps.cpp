@@ -119,7 +119,7 @@ void Maps::download(QString id)
     received = 0;
     header.clear();
     QNetworkRequest request(base.resolved(QUrl(id + ".map")));
-    request.setRawHeader("User-Agent", "harbour-routes/0.4.0 (Sailfish OS)");
+    request.setRawHeader("User-Agent", "harbour-routes/0.5.0 (Sailfish OS)");
     request.setRawHeader("Accept-Encoding", "identity");
 #if QT_VERSION >= QT_VERSION_CHECK(5, 9, 0)
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);

@@ -8,6 +8,7 @@ Page {
     backgroundColor: Chart.colors.bg
     property var live: tracker.live
     property bool recording: live.id > 0
+    readonly property bool recovered: recording && !tracker.running && tracker.message === "Recovered workout • paused"
     property string sport
     signal sportSelected(string choice)
     showNavigationIndicator: false
@@ -22,7 +23,10 @@ Page {
         trace = recording ? tracker.points(live.id) : []
         dirty = false
     }
-    onRecordingChanged: redraw()
+    onRecordingChanged: {
+        redraw()
+        if (list) list.positionViewAtBeginning()
+    }
     Connections {
         target: tracker
         onPointAdded: page.dirty = true
@@ -46,17 +50,24 @@ Page {
             rightMargin: Theme.horizontalPageMargin
         }
         title: page.recording ? page.live.sport : "Routes"
-        detail: page.recording ? "Session" : ""
+        detail: page.recording ? "Session" : Qt.formatDate(new Date(), "ddd, d MMM")
     }
     Countdown {
         id: countdown
         width: parent.width
         anchors.verticalCenter: parent.verticalCenter
     }
+    ToolsRow {
+        id: tools
+        sport: page.sport
+        width: page.width
+        anchors.bottom: parent.bottom
+        visible: !page.recording && !countdown.visible
+    }
     SilicaListView {
         visible: !countdown.visible
         id: list
-        anchors { top: headerBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { top: headerBar.bottom; left: parent.left; right: parent.right; bottom: tools.visible ? tools.top : parent.bottom }
         clip: true
         model: page.recording ? [] : tracker.history
         header: Column {
@@ -81,13 +92,15 @@ Page {
                         font.pixelSize: Theme.fontSizeSmall
                         fontSizeMode: Text.HorizontalFit
                         color: page.recording && !page.live.accuracy ? Chart.colors.wake : Chart.colors.good
-                        text: !page.recording ? "All activities" : !tracker.running ? "Ready to save"
+                        text: !page.recording ? "Daily km" : !tracker.running ? (page.recovered ? "Recovered" : "Ready to save")
                               : page.live.accuracy ? "GPS ± " + Math.round(page.live.accuracy) + " m" : "Waiting for GPS"
                     }
                 }
-                Stats { width: parent.width; workout: page.recording ? page.live : page.week }
+                Stats { visible: !page.recording; width: parent.width; workout: page.week }
+                LiveStats { visible: page.recording; workout: page.live }
                 DistanceChart {
                     visible: !page.recording && page.week.count > 0
+                    units: 7
                     samples: F.daily(tracker.history, new Date())
                 }
             }
@@ -96,14 +109,14 @@ Page {
                 width: parent.width-2*x
                 wrapMode: Text.Wrap
                 color: Chart.colors.bad
-                visible: text.length > 0
+                visible: !page.recovered && text.length > 0
                 text: tracker.message
             }
             SectionTitle {
                 visible: !page.recording
                 x: Theme.horizontalPageMargin
                 width: parent.width-2*x
-                text: "New workout"
+                text: "Activity"
             }
             SportPicker {
                 visible: !page.recording
@@ -112,8 +125,12 @@ Page {
                 sport: page.sport
                 onPicked: page.sportSelected(choice)
             }
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
+            RouteButton {
+                x: Theme.horizontalPageMargin
+                width: parent.width-2*x
+                primary: true
+                symbol: tracker.running ? "pause" : "play"
+                accent: tracker.running ? Chart.colors.wake : Chart.colors.good
                 text: !page.recording ? "Start " + page.sport.toLowerCase() : tracker.running ? "Pause" : "Resume"
                 onClicked: {
                     if (!page.recording) tracker.start(page.sport)
@@ -125,9 +142,10 @@ Page {
                 visible: page.recording && !tracker.running
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.paddingMedium
-                Button {
-                    width: page.width*0.4
+                RouteButton {
+                    width: page.width*0.44
                     text: "Save"
+                    symbol: "save"
                     onClicked: {
                         var id = page.live.id
                         if (!tracker.finish(true)) return
@@ -135,9 +153,10 @@ Page {
                         for (var i=0; i<h.length; i++) if (h[i].id === id) pageStack.push(Qt.resolvedUrl("Detail.qml"), {workout:h[i]})
                     }
                 }
-                Button {
-                    width: page.width*0.4
+                RouteButton {
+                    width: page.width*0.44
                     text: "Discard"
+                    accent: Chart.colors.bad
                     onClicked: pageStack.push(Qt.resolvedUrl("Confirm.qml"), {discard:true})
                 }
             }
@@ -145,66 +164,34 @@ Page {
                 visible: page.recording
                 x: Theme.horizontalPageMargin
                 width: parent.width-2*x
-                height: width*0.62
+                height: width*(tracker.running ? 1.05 : 0.82)
                 points: page.trace
-                follow: true
+                follow: tracker.running
                 region: tracker.region
                 onExpand: pageStack.push(Qt.resolvedUrl("MapPage.qml"), {workoutId:page.live.id,live:true})
             }
             Row {
-                visible: !page.recording
+                visible: page.recording
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.paddingMedium
-                Button {
-                    width: page.width*0.42
-                    text: "Progress"
-                    onClicked: pageStack.push(Qt.resolvedUrl("Progress.qml"), {sport:page.sport})
+                RouteButton {
+                    width: page.width * 0.43
+                    text: "Maps"
+                    symbol: "Maps"
+                    onClicked: pageStack.push(Qt.resolvedUrl("Maps.qml"))
                 }
-                Button {
-                    width: page.width*0.42
-                    text: "Oura sync"
-                    onClicked: pageStack.push(Qt.resolvedUrl("SyncPage.qml"))
-                }
-            }
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "Offline maps"
-                onClicked: pageStack.push(Qt.resolvedUrl("Maps.qml"))
-            }
-            TextSwitch {
-                text: "Workout sounds"
-                automaticCheck: false
-                checked: tracker.sounds
-                onClicked: tracker.sounds = !tracker.sounds
-            }
-            Column {
-                visible: tracker.sounds
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2*x
-                spacing: Theme.paddingMedium
-                SectionTitle { text: "Distance alerts" }
-                SegmentedControl {
-                    property var distances: [0, 1, 5, 10]
-                    model: ["Off", "1 km", "5 km", "10 km"]
-                    currentIndex: distances.indexOf(tracker.milestoneKm)
-                    onSelected: tracker.milestoneKm = distances[index]
-                }
-                Label {
-                    width: parent.width
-                    color: Chart.colors.muted
-                    font.pixelSize: Theme.fontSizeExtraSmall
-                    wrapMode: Text.Wrap
-                    text: tracker.milestoneKm === 10 ? "Three chimes every 10 km."
-                          : tracker.milestoneKm === 5 ? "Two chimes at 5 km, three at 10 km. Repeats every 10 km."
-                          : tracker.milestoneKm === 1 ? "One chime per kilometre, two at 5 km and three at 10 km. Repeats every 10 km."
-                          : "Only workout controls and the countdown make sounds."
+                RouteButton {
+                    width: page.width * 0.43
+                    text: "Sounds"
+                    symbol: "Sounds"
+                    onClicked: pageStack.push(Qt.resolvedUrl("Sounds.qml"))
                 }
             }
             SectionTitle {
                 visible: !page.recording
                 x: Theme.horizontalPageMargin
                 width: parent.width-2*x
-                text: "Activity history"
+                text: "History" + (tracker.history.length ? "   ·   " + tracker.history.length : "")
             }
             Label {
                 visible: !page.recording && !tracker.history.length
@@ -227,18 +214,59 @@ Page {
                 height: 1
                 color: Chart.colors.rule
             }
-            Column {
-                x: Theme.horizontalPageMargin
+            Rectangle {
+                id: activity
                 anchors.verticalCenter: parent.verticalCenter
-                Label { color: Chart.colors.ink; font.pixelSize: Theme.fontSizeSmall; text: modelData.sport + "   ·   " + F.duration(modelData.ms) }
-                Label { color: Chart.colors.muted; text: modelData.date + "   " + modelData.time; font.pixelSize: Theme.fontSizeExtraSmall }
+                x: Theme.horizontalPageMargin
+                width: Theme.itemSizeExtraSmall
+                height: width
+                radius: width/2
+                color: Chart.colors.card
+                Glyph {
+                    anchors.centerIn: parent
+                    width: parent.width * 0.58
+                    symbol: modelData.sport
+                    ink: modelData.sport === "Walk" ? Chart.colors.wake : modelData.sport === "Ride" ? Chart.colors.light : Chart.colors.good
+                }
             }
-            Label {
+            Column {
+                x: activity.x + activity.width + Theme.paddingMedium
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width*0.65 - x
+                Label {
+                    width: parent.width
+                    color: Chart.colors.ink
+                    text: modelData.sport
+                    font.pixelSize: Theme.fontSizeMedium
+                    font.bold: true
+                }
+                Label {
+                    width: parent.width
+                    color: Chart.colors.muted
+                    text: F.shortDate(modelData.date) + "  ·  " + modelData.time
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    fontSizeMode: Text.HorizontalFit
+                }
+            }
+            Column {
+                width: parent.width*0.31
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.horizontalPageMargin
                 anchors.verticalCenter: parent.verticalCenter
-                color: Chart.colors.good
-                text: (modelData.meters/1000).toFixed(2) + " km"
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignRight
+                    fontSizeMode: Text.HorizontalFit
+                    color: Chart.colors.ink
+                    text: (modelData.meters/1000).toFixed(2) + " km"
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignRight
+                    color: Chart.colors.muted
+                    text: F.duration(modelData.ms)
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                }
             }
         }
         VerticalScrollDecorator {}

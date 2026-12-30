@@ -1,10 +1,10 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "Chart.js" as Chart
+import "Format.js" as F
 
 Page {
     id: page
-    property bool ring: false
     property var snapshot: exchange.read()
     property string result
     property var rows: snapshot.rows || []
@@ -16,81 +16,152 @@ Page {
     }
     backgroundColor: Chart.colors.bg
     PageTitleBar {
-        id: headerBar
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-            leftMargin: Theme.horizontalPageMargin
-            rightMargin: Theme.horizontalPageMargin
-        }
-        title: page.ring ? "Routes" : "Oura"
+        id: bar
+        x: Theme.horizontalPageMargin
+        width: parent.width-2*x
+        title: "Oura"
         detail: "Local sync"
     }
     SilicaListView {
-        anchors { top: headerBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { top: bar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         clip: true
-        model: page.rows
+        model: page.rows.slice(1)
         header: Column {
             width: page.width
-            spacing: Theme.paddingMedium
-            Item { width: 1; height: Theme.paddingSmall }
-            Label {
+            spacing: Theme.paddingLarge
+            Item { width: 1; height: 1 }
+            Card {
                 x: Theme.horizontalPageMargin
-                width: parent.width - 2*x
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                text: (page.ring ? "Share steps, active calories and sleep scores."
-                                 : "Share sport, date, time, duration and distance. GPS stays private.")
-                    + " Each share replaces your file in Documents/Routes. Other apps with Documents access can read it. Share again after changes."
-            }
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: page.ring ? "Share ring data" : "Share workouts"
-                onClicked: {
-                    page.result = page.ring ? exchange.publishRing(oura.summaryJson, oura.demoMode)
-                                            : exchange.publishWorkouts(tracker.history)
-                    page.refresh()
+                width: parent.width-2*x
+                spacing: Theme.paddingMedium
+                Row {
+                    width: parent.width
+                    spacing: Theme.paddingMedium
+                    Glyph { symbol: "Oura"; width: Theme.fontSizeLarge }
+                    Label {
+                        color: Chart.colors.ink
+                        font.bold: true
+                        text: page.rows.length ? "Ring data  ·  " + F.shortDate(page.rows[0].date) : "Ring data"
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                }
+                RingStats { visible: !!page.rows.length; day: page.rows[0] }
+                Label {
+                    visible: !page.rows.length
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: "Open Oura, choose Routes, then tap Share ring data. Return here to see your daily summaries."
+                    color: Chart.colors.ink2
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+                Row {
+                    width: parent.width
+                    Label {
+                        width: parent.width*0.62
+                        anchors.verticalCenter: parent.verticalCenter
+                        wrapMode: Text.Wrap
+                        text: page.snapshot.status
+                        color: Chart.colors.muted
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                    }
+                    RouteButton {
+                        width: parent.width*0.38
+                        text: "Refresh"
+                        compact: true
+                        onClicked: page.refresh()
+                    }
                 }
             }
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "Remove my file"
-                onClicked: page.result = exchange.withdraw()
-            }
-            Label {
+            Column {
                 x: Theme.horizontalPageMargin
-                width: parent.width - 2*x
-                visible: text.length > 0
-                text: page.result
-                font.pixelSize: Theme.fontSizeSmall
-                color: Chart.colors.good
-                wrapMode: Text.Wrap
+                width: parent.width-2*x
+                spacing: Theme.paddingMedium
+                SectionTitle { text: "Share with Oura" }
+                Label {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Chart.colors.ink2
+                    text: "Share sport, start date and time, duration and distance. GPS stays private."
+                }
+                Row {
+                    width: parent.width
+                    spacing: Theme.paddingSmall
+                    RouteButton {
+                        primary: true
+                        compact: true
+                        width: (parent.width-parent.spacing)*0.56
+                        text: "Share workouts"
+                        onClicked: page.result = exchange.publishWorkouts(tracker.history)
+                    }
+                    RouteButton {
+                        compact: true
+                        width: (parent.width-parent.spacing)*0.44
+                        text: "Remove file"
+                        accent: Chart.colors.ink2
+                        onClicked: page.result = exchange.withdraw()
+                    }
+                }
+                Label {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Chart.colors.muted
+                    text: "Sharing replaces your file in Documents/Routes. Other apps with Documents access can read it. Share again after changes."
+                }
+                Label {
+                    visible: text.length > 0
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: page.result
+                    color: Chart.colors.good
+                    font.pixelSize: Theme.fontSizeSmall
+                }
             }
-            ValueButton {
-                label: "Refresh"
-                description: page.snapshot.status
-                onClicked: page.refresh()
+            SectionTitle {
+                x: Theme.horizontalPageMargin
+                width: parent.width-2*x
+                text: "Earlier days"
+                visible: page.rows.length > 1
             }
-            SectionTitle { x: Theme.horizontalPageMargin; width: parent.width-2*x; text: page.ring ? "Recorded workouts" : "Daily ring summaries" }
+            Row {
+                visible: page.rows.length > 1
+                x: Theme.horizontalPageMargin
+                width: parent.width-2*x
+                Repeater {
+                    model: ["Date","Steps","Active kcal","Sleep"]
+                    Label {
+                        width: parent.width/4
+                        horizontalAlignment: index ? Text.AlignRight : Text.AlignLeft
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Chart.colors.muted
+                        text: modelData
+                    }
+                }
+            }
         }
-        delegate: Column {
+        delegate: Item {
+            id: row
+            property var day: modelData
             x: Theme.horizontalPageMargin
-            width: page.width - 2*x
-            Label {
+            width: page.width-2*x
+            height: Theme.itemSizeExtraSmall
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                text: modelData.date + (page.ring ? "   " + modelData.time + "   " + modelData.sport : "")
-                color: Chart.colors.good
+                Repeater {
+                    model: [F.shortDate(row.day.date),row.day.steps,row.day.active_kcal,row.day.sleep]
+                    Label {
+                        width: parent.width/4
+                        horizontalAlignment: index ? Text.AlignRight : Text.AlignLeft
+                        fontSizeMode: Text.HorizontalFit
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: index === 3 ? Chart.colors.light : Chart.colors.ink
+                        text: index === 0 ? modelData : typeof modelData === "number" ? Math.round(modelData) : "—"
+                    }
+                }
             }
-            Label {
-                width: parent.width
-                font.pixelSize: Theme.fontSizeSmall
-                wrapMode: Text.Wrap
-                text: page.ring ? (modelData.meters / 1000).toFixed(2) + " km   ·   " + (modelData.ms / 60000).toFixed(1) + " min"
-                     : rounded(modelData.steps) + " steps   ·   " + rounded(modelData.active_kcal) + " kcal   ·   Sleep " + rounded(modelData.sleep)
-                function rounded(n) { return typeof n === "number" ? Math.round(n) : "—" }
-            }
-            Item { width: 1; height: Theme.paddingLarge }
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Chart.colors.rule }
         }
         VerticalScrollDecorator {}
     }

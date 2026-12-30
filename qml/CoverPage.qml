@@ -38,7 +38,7 @@ CoverBackground {
             value: (root.workout.meters/1000).toFixed(2)
             unit: "km"
             valueBold: true
-            valueColor: Chart.colors.ink
+            valueColor: Chart.colors.good
             labelColor: Chart.colors.muted
         }
         Metric {

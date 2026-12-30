@@ -25,7 +25,9 @@ Column {
         fontSizeMode: Text.HorizontalFit
         font.family: Theme.fontFamilyHeading
     }
-    Button {
+    RouteButton {
+        width: parent.width * 0.5
+        accent: Chart.colors.ink
         visible: !countdown.compact && tracker.countdown > 0
         anchors.horizontalCenter: parent.horizontalCenter
         text: "Cancel"

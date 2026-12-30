@@ -95,13 +95,14 @@ Page {
                 wrapMode: Text.Wrap
                 color: Chart.colors.ink2
                 font.pixelSize: Theme.fontSizeSmall
-                text: "Mapsforge downloads use Wi-Fi or mobile data. Sizes are estimates. Keep Routes open until the map is ready."
+                text: "Keep Routes open while downloading. Sizes are estimates."
             }
         }
         delegate: Item {
             property bool downloading: mapStore.active === modelData.id
+            Rectangle { x: Theme.horizontalPageMargin; width: parent.width-2*x; height: 1; color: Chart.colors.rule; anchors.bottom: parent.bottom }
             width: page.width
-            height: Math.max(info.height, action.height) + 2*Theme.paddingLarge
+            height: Math.max(info.height, action.height) + 2*Theme.paddingMedium
             Column {
                 id: info
                 x: Theme.horizontalPageMargin
@@ -130,9 +131,11 @@ Page {
                           + page.fileSize(modelData.bytes)
                 }
             }
-            Button {
+            RouteButton {
+                compact: true
+                accent: modelData.installed ? Chart.colors.ink2 : Chart.colors.good
                 id: action
-                width: page.width * 0.41
+                width: page.width * 0.34
                 anchors { right: parent.right; rightMargin: Theme.horizontalPageMargin; verticalCenter: parent.verticalCenter }
                 enabled: !mapStore.active || downloading
                 text: downloading ? "Cancel" : modelData.installed ? "Remove" : "Download"

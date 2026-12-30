@@ -11,7 +11,8 @@ Item {
         return m
     }
     width: parent.width
-    height: Theme.fontSizeTiny*5
+    property real units: 7.5
+    height: Theme.fontSizeTiny*units
     Rectangle {
         width: parent.width
         height: 1
@@ -28,10 +29,10 @@ Item {
                 Rectangle {
                     id: bar
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: parent.width*0.42
-                    height: Math.max(2, modelData.meters/chart.maximum*Theme.fontSizeTiny*2)
+                    width: parent.width*0.49
+                    height: Math.max(2, modelData.meters/chart.maximum*Theme.fontSizeTiny*(chart.units-3.25))
                     y: parent.height - Theme.fontSizeTiny*1.65 - height
-                    radius: Math.min(height/2,Theme.paddingSmall/2)
+                    radius: Math.min(height/2,Theme.paddingSmall)
                     color: !modelData.meters ? Chart.colors.rule
                           : index === chart.samples.length-1 ? Chart.colors.good : Chart.colors.chart
                 }
@@ -50,7 +51,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     font.pixelSize: Theme.fontSizeTiny
                     fontSizeMode: Text.HorizontalFit
-                    color: Chart.colors.muted
+                    color: index === chart.samples.length-1 ? Chart.colors.good : Chart.colors.muted
                     text: modelData.label
                 }
             }

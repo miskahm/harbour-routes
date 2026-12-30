@@ -57,9 +57,9 @@ Page {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.paddingMedium
-            Button { width: page.width*0.2; text: "−"; onClicked: map.zoom(-1) }
-            Button { width: page.width*0.4; text: page.live ? "Follow" : "Fit route"; onClicked: map.reset() }
-            Button { width: page.width*0.2; text: "+"; onClicked: map.zoom(1) }
+            RouteButton { compact: true; width: page.width*0.2; text: "−"; onClicked: map.zoom(-1) }
+            RouteButton { primary: true; compact: true; width: page.width*0.4; text: page.live ? "Follow" : "Fit route"; onClicked: map.reset() }
+            RouteButton { compact: true; width: page.width*0.2; text: "+"; onClicked: map.zoom(1) }
         }
         Label {
             anchors.horizontalCenter: parent.horizontalCenter

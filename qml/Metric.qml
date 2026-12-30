@@ -63,7 +63,7 @@ Item {
                 color: root.labelColor
                 font.pixelSize: root.unitSize
                 elide: Text.ElideRight
-                y: Math.max(0, valueLabel.height - height - Theme.paddingSmall / 2)
+                anchors.baseline: valueLabel.baseline
             }
         }
 

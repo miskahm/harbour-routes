@@ -27,15 +27,11 @@ Item {
     Rectangle {
         visible: !panel.interactive && panel.points.length > 0
         color: Theme.rgba(Chart.colors.bg, 0.85)
-        width: hint.width + Theme.paddingLarge
-        height: hint.height + Theme.paddingMedium
-        Label {
-            id: hint
-            anchors.centerIn: parent
-            text: "Tap to expand"
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: Chart.colors.ink
-        }
+        anchors { right: parent.right; top: parent.top; margins: Theme.paddingMedium }
+        width: Theme.itemSizeExtraSmall
+        height: width
+        radius: width/2
+        Glyph { anchors.centerIn: parent; symbol: "expand"; ink: Chart.colors.ink }
     }
     MouseArea {
         anchors.fill: parent

@@ -120,7 +120,9 @@
                 check(pageStack.currentPage.key === "asia/china/macau", "confirm map")
                 pageStack.currentPage.accept()
             }
-            if (step === 49) {
+            if (step === 49) pageStack.push(Qt.resolvedUrl("Sounds.qml"),{},PageStackAction.Immediate)
+            if (step === 50) check(pageStack.currentPage.objectName === "sounds", "sound settings")
+            if (step === 51) {
                 check(!installed(), "remove")
                 tracker.exportGpx(1)
                 Qt.quit()

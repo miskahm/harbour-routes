@@ -11,7 +11,7 @@ Item {
     property string title: ""
     property string detail: ""
     property color titleColor: Chart.colors.ink
-    property color detailColor: Theme.secondaryHighlightColor
+    property color detailColor: Chart.colors.good
     // In portrait, Silica may already inset the page below the status bar.
     // Reserve only the remaining space when the page fills the screen.
     property real statusBarHeight: Theme.paddingMedium + Theme.paddingSmall + Theme.iconSizeExtraSmall
@@ -53,8 +53,9 @@ Item {
             horizontalAlignment: Text.AlignRight
             text: root.title
             color: root.titleColor
-            font.pixelSize: Theme.fontSizeLarge
-            font.family: Theme.fontFamilyHeading
+            font.pixelSize: Theme.fontSizeExtraLarge
+            font.bold: true
+            font.family: Theme.fontFamily
             elide: Text.ElideRight
         }
     }
