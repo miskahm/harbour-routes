@@ -2,6 +2,7 @@
 #include "tracker.h"
 #include <QCoreApplication>
 #include <QTemporaryDir>
+#include <QEventLoop>
 #include <QThread>
 #include <QXmlStreamReader>
 #include <cassert>
@@ -17,8 +18,28 @@ int main(int argc, char** argv)
     int id;
     {
         Tracker t(db);
+        QStringList sounds;
+        QList<int> counts;
+        QObject::connect(&t, &Tracker::cue, [&](QString sound) { sounds << sound; });
+        QObject::connect(&t, &Tracker::countdownChanged, [&] { counts << t.countdown(); });
+        t.setSounds(false);
         t.start("Run");
-        assert(t.running());
+        t.start("Walk");
+        assert(t.countdown() == 3 && !t.running() && t.live()["id"].toInt() == 0);
+        t.cancelStart();
+        assert(!t.countdown() && !t.running() && sounds.isEmpty() && t.history().isEmpty());
+        t.setSounds(true);
+        counts.clear();
+        QEventLoop loop;
+        QObject::connect(&t, &Tracker::stateChanged, &loop, &QEventLoop::quit);
+        QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+        QElapsedTimer elapsed;
+        elapsed.start();
+        t.start("Run");
+        loop.exec();
+        assert(t.running() && elapsed.elapsed() >= 2990 && t.live()["ms"].toInt() < 250);
+        assert((counts == QList<int>{3, 2, 1, 0}));
+        assert((sounds == QStringList{"tick", "tick", "tick", "go"}));
         id = t.live()["id"].toInt();
         qint64 time = QDateTime::currentMSecsSinceEpoch();
         t.fix(60, 25, 90, time);
@@ -38,13 +59,21 @@ int main(int argc, char** argv)
         t.fix(61, 25, 5, time + 4000);
         assert(t.live()["ms"] == ms);
         t.resume();
+        assert(t.running() && t.countdown() == 0);
+        assert((sounds.mid(4) == QStringList{"pause", "go"}));
+        t.setSounds(false);
         t.fix(61, 26, 5, time + 5000);
         assert(t.live()["meters"].toDouble() == distance);
         assert(t.points(id).size() == 3);
     }
     Tracker t(db);
     assert(!t.running() && t.live()["id"] == id && t.history().isEmpty());
+    assert(!t.sounds());
+    t.setSounds(true);
+    QString lastCue;
+    QObject::connect(&t, &Tracker::cue, [&](QString sound) { lastCue = sound; });
     assert(t.finish(true));
+    assert(lastCue == "save");
     assert(t.history().size() == 1);
     QString path = t.exportGpx(id);
     assert(path.startsWith(tmp.path()));

@@ -25,6 +25,22 @@ Tracker::Tracker(QString path)
                   "segment INTEGER, ms INTEGER, meters REAL, PRIMARY KEY(workout,stamp))")
             .isActive())
         return;
+    if (query("CREATE TABLE IF NOT EXISTS preferences(name TEXT PRIMARY KEY, value INTEGER)").isActive()) {
+        auto pref = query("SELECT value FROM preferences WHERE name='sounds'");
+        if (pref.next())
+            audible = pref.value(0).toBool();
+    }
+    startTimer.setTimerType(Qt::PreciseTimer);
+    connect(&startTimer, &QTimer::timeout, this, [this] {
+        --remaining;
+        if (remaining == 0) {
+            startTimer.stop();
+            begin("Run");
+        } else {
+            play("tick");
+        }
+        emit countdownChanged();
+    });
     auto q = query("SELECT id,sport,ms,meters FROM workouts WHERE saved=0");
     if (!q.isActive())
         return;
@@ -96,10 +112,47 @@ QVariantMap Tracker::live() const
         { "accuracy", active && lastSignal && now() - lastSignal < 15000 ? precision : 0 } };
 }
 
+void Tracker::setSounds(bool enabled)
+{
+    if (enabled == audible)
+        return;
+    if (!query("INSERT OR REPLACE INTO preferences(name,value) VALUES('sounds',?)", { int(enabled) }).isActive())
+        return;
+    audible = enabled;
+    emit soundsChanged();
+}
+
+void Tracker::play(const QString& name)
+{
+    if (audible)
+        emit cue(name);
+}
+
+void Tracker::cancelStart()
+{
+    if (!remaining)
+        return;
+    startTimer.stop();
+    remaining = 0;
+    emit countdownChanged();
+}
+
 void Tracker::start(QString sport)
 {
-    if (!ready || current || !QStringList { "Run", "Walk", "Ride", "Hike" }.contains(sport))
+    if (!ready || current || remaining || !QStringList { "Run", "Walk", "Ride", "Hike" }.contains(sport))
         return;
+    if (sport == "Run") {
+        remaining = 3;
+        startTimer.start(1000);
+        emit countdownChanged();
+        play("tick");
+        return;
+    }
+    begin(sport);
+}
+
+void Tracker::begin(QString sport)
+{
     auto q = query("INSERT INTO workouts(sport,started) VALUES(?,?)", { sport, now() });
     if (!q.isActive())
         return;
@@ -120,6 +173,7 @@ void Tracker::resume()
     active = true;
     clock.start();
     tick.start(1000);
+    play("go");
     emit stateChanged();
     emit changed();
 }
@@ -136,6 +190,7 @@ void Tracker::pause()
     checkpoint();
     active = false;
     tick.stop();
+    play("pause");
     emit stateChanged();
     emit changed();
 }
@@ -150,6 +205,8 @@ bool Tracker::finish(bool save)
             return false;
     } else if (!remove(current))
         return false;
+    if (save)
+        play("save");
     current = 0;
     approximate.clear();
     duration = 0;

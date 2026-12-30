@@ -11,7 +11,14 @@ CoverBackground {
     readonly property real reserved: coverActionArea && coverActionArea.height > 0
                                      ? coverActionArea.height : height * 0.18
     Rectangle { anchors.fill: parent; color: Chart.colors.bg }
+    Countdown {
+        id: countdown
+        compact: true
+        width: parent.width
+        y: Math.max(0, (root.height - root.reserved - height)/2)
+    }
     Column {
+        visible: !countdown.visible
         transformOrigin: Item.TopLeft
         scale: Math.max(0.01, Math.min(1, root.width/(Theme.fontSizeTiny*14),
                                       (root.height-root.reserved)/Math.max(1,implicitHeight)))
@@ -58,9 +65,11 @@ CoverBackground {
         iconBackground: true
         CoverAction {
             objectName: "recordAction"
-            iconSource: tracker.running ? "image://theme/icon-cover-pause" : "image://theme/icon-cover-play"
+            iconSource: tracker.countdown ? "image://theme/icon-cover-cancel"
+                        : tracker.running ? "image://theme/icon-cover-pause" : "image://theme/icon-cover-play"
             onTriggered: {
-                if (!root.session) tracker.start(root.sport)
+                if (tracker.countdown) tracker.cancelStart()
+                else if (!root.session) tracker.start(root.sport)
                 else if (tracker.running) tracker.pause()
                 else tracker.resume()
             }

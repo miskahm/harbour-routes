@@ -43,7 +43,13 @@ Page {
         title: page.recording ? page.live.sport : "Routes"
         detail: page.recording ? "Session" : ""
     }
+    Countdown {
+        id: countdown
+        width: parent.width
+        anchors.verticalCenter: parent.verticalCenter
+    }
     SilicaListView {
+        visible: !countdown.visible
         id: list
         anchors { top: headerBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         clip: true
@@ -154,6 +160,12 @@ Page {
                     text: "Oura sync"
                     onClicked: pageStack.push(Qt.resolvedUrl("SyncPage.qml"))
                 }
+            }
+            TextSwitch {
+                text: "Workout sounds"
+                automaticCheck: false
+                checked: tracker.sounds
+                onClicked: tracker.sounds = !tracker.sounds
             }
             SectionTitle {
                 visible: !page.recording

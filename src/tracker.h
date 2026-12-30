@@ -8,6 +8,8 @@
 
 class Tracker : public QObject {
     Q_OBJECT
+    Q_PROPERTY(int countdown READ countdown NOTIFY countdownChanged)
+    Q_PROPERTY(bool sounds READ sounds WRITE setSounds NOTIFY soundsChanged)
     Q_PROPERTY(bool running READ running NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap region READ region NOTIFY changed)
     Q_PROPERTY(QVariantMap live READ live NOTIFY changed)
@@ -16,6 +18,10 @@ class Tracker : public QObject {
 public:
     explicit Tracker(QString path);
     ~Tracker();
+    int countdown() const { return remaining; }
+    bool sounds() const { return audible; }
+    void setSounds(bool enabled);
+    Q_INVOKABLE void cancelStart();
     bool running() const { return active; }
     QVariantMap region() const { return approximate; }
     QVariantMap live() const;
@@ -32,18 +38,25 @@ public:
     void fix(double lat, double lon, double accuracy, qint64 timestamp);
     void report(QString text);
 signals:
+    void countdownChanged();
+    void soundsChanged();
+    void cue(QString sound);
     void stateChanged();
     void changed();
     void historyChanged();
     void messageChanged();
 
 private:
+    void begin(QString sport);
+    void play(const QString& name);
     QSqlQuery query(QString sql, QVariantList args = { });
     bool checkpoint();
     qint64 elapsed() const;
     QSqlDatabase db;
     QElapsedTimer clock;
-    QTimer tick;
+    QTimer tick, startTimer;
+    int remaining = 0;
+    bool audible = true;
     bool active = false, newSegment = true, ready = false;
     int current = 0;
     qint64 duration = 0, lastTime = 0, lastSignal = 0, began = 0;

@@ -1,7 +1,7 @@
 Name:       harbour-routes
 Summary:    Local GPS workout recorder for Sailfish OS
 Version:    0.1.0
-Release:    6
+Release:    7
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
 
@@ -13,6 +13,8 @@ BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires: pkgconfig(Qt5Sql)
 BuildRequires: pkgconfig(Qt5Positioning)
+BuildRequires: pkgconfig(Qt5Multimedia)
+Requires: qt5-qtmultimedia-plugin-audio-pulseaudio
 BuildRequires: pkgconfig(keepalive)
 Requires: qt5-plugin-position-geoclue
 Requires: qt5-plugin-sqldriver-sqlite
@@ -41,6 +43,9 @@ rm -rf %{buildroot}
 %{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 %{_datadir}/applications/%{name}.desktop
 %changelog
+* Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.1.0-7
+- Add a cancellable run countdown and optional workout sound cues.
+
 * Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.1.0-6
 - Align the interface with Oura and start the chosen workout from the cover.
 

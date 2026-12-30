@@ -36,12 +36,12 @@ for name in harbour-routes harbour-oura; do
     mount --bind "$base/$name" /usr/share/$name/qml
 done
 for name in harbour-routes harbour-oura harbour-routes; do
-    runuser -u defaultuser -- env QT_LOGGING_RULES="qml.debug=true;qt.qml.warning=true;default.warning=true" HOME=/home/defaultuser XDG_DATA_HOME="$base/data" XDG_RUNTIME_DIR=/run/user/100000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/100000/dbus/user_bus_socket WAYLAND_DISPLAY=../../display/wayland-0 QT_QPA_PLATFORM=wayland /usr/bin/$name &
+    runuser -u defaultuser -- env PULSE_SINK=sink.null QT_LOGGING_RULES="qml.debug=true;qt.qml.warning=true;default.warning=true" HOME=/home/defaultuser XDG_DATA_HOME="$base/data" XDG_RUNTIME_DIR=/run/user/100000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/100000/dbus/user_bus_socket WAYLAND_DISPLAY=../../display/wayland-0 QT_QPA_PLATFORM=wayland /usr/bin/$name &
     pid=$!
-    (sleep 28; kill "$pid" 2>/dev/null || true) &
+    (sleep 36; kill "$pid" 2>/dev/null || true) &
     guard=$!
     wait "$pid"
-    if [ "$name" = harbour-routes ]; then journalctl -b -t harbour-routes -n 40 --no-pager; fi
+    if [ "$name" = harbour-routes ]; then journalctl -b -t harbour-routes -n 55 --no-pager; fi
     kill "$guard" 2>/dev/null || true
 done
 ls docs/Routes

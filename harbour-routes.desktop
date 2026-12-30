@@ -8,6 +8,6 @@ Comment=Local GPS workout recorder
 Categories=Utility;
 
 [X-Sailjail]
-Permissions=Location;Documents
+Permissions=Location;Documents;Audio
 OrganizationName=harbour-routes
 ApplicationName=harbour-routes

@@ -6,6 +6,7 @@
 #include <QQmlContext>
 #include <QQuickView>
 #include <QSettings>
+#include <QSoundEffect>
 #include <backgroundactivity.h>
 #include <sailfishapp.h>
 #include <sys/stat.h>
@@ -20,7 +21,29 @@ int main(int argc, char** argv)
     QDir().mkpath(dir);
     Tracker tracker(dir + "/routes.db");
     Exchange exchange(false);
+    QHash<QString, QSoundEffect*> sounds;
+    for (const QString& name : QStringList { "tick", "go", "pause", "save" }) {
+        auto sound = new QSoundEffect(app.data());
+        sound->setVolume(0.65);
+        sound->setSource(SailfishApp::pathTo("qml/sounds/" + name + ".wav"));
+        sounds.insert(name, sound);
+    }
+    QObject::connect(&tracker, &Tracker::cue, &tracker, [&](const QString& name) {
+        if (auto effect = sounds.value(name))
+            effect->play();
+    });
+    QObject::connect(&tracker, &Tracker::soundsChanged, &tracker, [&] {
+        if (!tracker.sounds())
+            for (auto sound : sounds)
+                sound->stop();
+    });
     BackgroundActivity keep;
+    QObject::connect(&tracker, &Tracker::countdownChanged, &keep, [&] {
+        if (tracker.countdown() == 3)
+            keep.run();
+        else if (!tracker.countdown() && !tracker.running())
+            keep.stop();
+    });
     auto gps = QGeoPositionInfoSource::createDefaultSource(&tracker);
     if (gps) {
         gps->setUpdateInterval(qMax(1000, gps->minimumUpdateInterval()));
@@ -43,7 +66,8 @@ int main(int argc, char** argv)
     }
     QObject::connect(&tracker, &Tracker::stateChanged, &tracker, [&] {
         if (tracker.running()) {
-            keep.run();
+            if (!keep.isRunning())
+                keep.run();
             QSettings location("/var/lib/location/location.conf", QSettings::IniFormat);
             if (!location.value("location/enabled", true).toBool()
                 || !location.value("location/gps/enabled", true).toBool())
