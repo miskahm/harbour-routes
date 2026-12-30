@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.1)
-project(harbour-routes VERSION 0.3.0 LANGUAGES CXX)
+project(harbour-routes VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

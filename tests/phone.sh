@@ -58,7 +58,7 @@ for name in harbour-routes harbour-oura harbour-routes; do
     kill "$guard" 2>/dev/null || true
     journalctl -b "_PID=$(cat data/test.pid)" --no-pager >>"$base/out"
     grep -oE 'ROUTES_GPS (true|false)' "$base/out" || true
-    if grep -E 'ROUTES_TEST_FAILED|ReferenceError|TypeError|SyntaxError|is not a type' "$base/out"; then exit 1; fi
+    if grep -E 'ROUTES_TEST_FAILED|Invalid alias reference|ReferenceError|TypeError|SyntaxError|is not a type' "$base/out"; then exit 1; fi
     if [ "$name" = harbour-routes ]; then
         test -s docs/Routes/route-1-*.gpx
         mv docs/Routes/route-1-*.gpx "$base/checked.gpx"

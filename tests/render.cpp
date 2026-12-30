@@ -27,11 +27,25 @@ int main(int argc, char** argv)
     view.paint(&painter);
     painter.end();
     assert(image.save(argv[2]));
+    if (QFile::exists(dir + "/world@world.map")) {
+        // A wide track fits below the detailed street layer's minimum scale.
+        view.setPoints({ QVariantMap { { "lat", 59.4 }, { "lon", 24.7 }, { "segment", true } },
+            QVariantMap { { "lat", 60.2 }, { "lon", 24.9 } } });
+        QPainter world(&image);
+        view.paint(&world);
+        world.end();
+        assert(image.save("build/world-test.png"));
+        int water = 0;
+        for (int y=0; y<image.height(); ++y)
+            for (int x=0; x<image.width(); ++x)
+                water += image.pixel(x,y) == 0xff25445e;
+        assert(water > 10000);
+    }
     struct City {
         const char* country;
         double lat, lon;
     };
-    for (auto city : { City { "denmark", 55.676, 12.57 }, City { "estonia", 59.437, 24.75 },
+    for (auto city : { City { "asia@china@macau",22.194,113.542 }, City { "denmark", 55.676, 12.57 }, City { "estonia", 59.437, 24.75 },
              City { "finland", 60.17, 24.94 }, City { "iceland", 64.146, -21.94 },
              City { "latvia", 56.95, 24.11 }, City { "lithuania", 54.687, 25.28 },
              City { "norway", 59.914, 10.75 }, City { "sweden", 59.33, 18.06 } }) {

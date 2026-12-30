@@ -19,7 +19,7 @@
         function installed() {
             var rows = mapStore.regions
             for (var i=0; i<rows.length; ++i)
-                if (rows[i].id === "estonia") return rows[i].installed
+                if (rows[i].id === "asia/china/macau") return rows[i].installed
             return false
         }
         onTriggered: {
@@ -98,17 +98,26 @@
             if (step === 43) pageStack.push(Qt.resolvedUrl("Maps.qml"),{},PageStackAction.Immediate)
             if (step === 44) {
                 check(pageStack.currentPage.objectName === "offlineMaps", "map page")
-                if (downloadTest && !expectRing) mapStore.download("estonia")
+                var mapsPage = pageStack.currentPage
+                check(mapsPage.results.length >= 416, "world catalogue")
+                mapsPage.query = "Georgia"
+                check(mapsPage.results.length === 2, "distinct Georgia maps")
+                mapsPage.filterIndex = 1
+                check(!mapsPage.results.length, "installed filter")
+                mapsPage.filterIndex = 0
+                mapsPage.query = "Macau"
+                check(mapsPage.results.length === 1 && mapsPage.results[0].id === "asia/china/macau", "nested search")
+                if (downloadTest && !expectRing) mapStore.download("asia/china/macau")
             }
             if (step === 45) {
                 if (mapStore.active) { step--; return }
                 if (downloadTest && !expectRing) {
                     check(installed(), "download")
-                    pageStack.currentPage.confirmRemoval("Estonia", "estonia")
+                    pageStack.currentPage.confirmRemoval("Macau", "asia/china/macau")
                 }
             }
             if (step === 47 && downloadTest && !expectRing) {
-                check(pageStack.currentPage.key === "estonia", "confirm map")
+                check(pageStack.currentPage.key === "asia/china/macau", "confirm map")
                 pageStack.currentPage.accept()
             }
             if (step === 49) {

@@ -1,12 +1,34 @@
 #include "maps.h"
 #include "mapsforge.h"
-#include <QFileInfo>
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-
 #include <QRegularExpression>
 #include <QStorageInfo>
+#include <algorithm>
+
+static QString label(QString slug)
+{
+    if (slug == "us")
+        return "United States";
+    if (slug == "world")
+        return "World overview";
+    if (slug == "gcc-states")
+        return "GCC States";
+    if (slug == "haiti-and-domrep")
+        return "Haiti and Dominican Republic";
+    if (slug == "polynesie-francaise")
+        return "French Polynesia";
+    auto words = slug.split('-');
+    for (auto& word : words) {
+        if (word == "us")
+            word = "US";
+        else if (!word.isEmpty() && word != "and" && word != "of")
+            word[0] = word.at(0).toUpper();
+    }
+    return words.join(" ");
+}
 
 Maps::Maps(QString directory, QString manifest, QUrl source)
     : dir(directory)
@@ -19,35 +41,61 @@ Maps::Maps(QString directory, QString manifest, QUrl source)
         [this] { stop("Map transfer timed out. Check the connection and retry."); });
     QFile file(manifest);
     if (file.open(QIODevice::ReadOnly)) {
-        const QRegularExpression slug("^[a-z]{2,32}$");
+        const QRegularExpression slug(R"(^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*){1,5}\z)");
         for (auto item : QJsonDocument::fromJson(file.readAll()).array()) {
             auto row = item.toObject();
             auto id = row.value("id").toString();
-            if (slug.match(id).hasMatch() && row.value("bytes").toInt() > 20
-                && !row.value("name").toString().isEmpty())
-                catalogue.insert(id, row.toVariantMap());
+            if (!slug.match(id).hasMatch() || id.size() > 200 || row.value("bytes").toDouble() < 100)
+                continue;
+            auto parts = id.split('/');
+            row.insert("name", label(parts.takeLast()));
+            for (auto& part : parts)
+                part = label(part);
+            row.insert("group", parts.first());
+            row.insert("area", parts.join(" · "));
+            catalogue.insert(id, row.toVariantMap());
         }
     }
     if (catalogue.isEmpty())
         status = "No map catalogue installed";
 }
 
+// The original eight European maps were stored with bare country names.
+// All other paths retain their directory identity, including both Georgias.
+static QString basenameFor(QString id)
+{
+    static const QStringList original { "denmark", "estonia", "finland", "iceland", "latvia", "lithuania",
+        "norway", "sweden" };
+    if (id.startsWith("europe/") && original.contains(id.mid(7)))
+        return id.mid(7);
+    return id.replace('/', '@');
+}
+
+QString Maps::path(QString id) const { return dir + "/" + basenameFor(id) + ".map"; }
+
 QString Maps::installedPath(QString id) const
 {
-    auto legacy = dir + "/" + id + ".atlas";
+    auto legacy = dir + "/" + basenameFor(id) + ".atlas";
     return !QFileInfo::exists(path(id)) && QFileInfo::exists(legacy) ? legacy : path(id);
 }
 
 QVariantList Maps::regions() const
 {
     QVariantList rows;
+    QHash<QString, qint64> sizes;
+    for (const auto& file : QDir(dir).entryInfoList(QStringList { "*.map", "*.atlas" }, QDir::Files))
+        sizes.insert(file.fileName(), file.size());
     for (auto region : catalogue) {
-        QFileInfo file(installedPath(region.value("id").toString()));
-        region.insert("installed", file.isFile());
-        if (file.isFile())
-            region.insert("bytes", file.size());
+        const auto stem = basenameFor(region.value("id").toString());
+        const auto size = sizes.value(stem + ".map", sizes.value(stem + ".atlas", -1));
+        region.insert("installed", size >= 0);
+        if (size >= 0)
+            region.insert("bytes", size);
         rows.append(region);
     }
+    std::sort(rows.begin(), rows.end(), [](const QVariant& a, const QVariant& b) {
+        return a.toMap().value("name").toString() < b.toMap().value("name").toString();
+    });
     return rows;
 }
 
@@ -71,7 +119,7 @@ void Maps::download(QString id)
     received = 0;
     header.clear();
     QNetworkRequest request(base.resolved(QUrl(id + ".map")));
-    request.setRawHeader("User-Agent", "harbour-routes/0.3.0 (Sailfish OS)");
+    request.setRawHeader("User-Agent", "harbour-routes/0.4.0 (Sailfish OS)");
     request.setRawHeader("Accept-Encoding", "identity");
 #if QT_VERSION >= QT_VERSION_CHECK(5, 9, 0)
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
@@ -91,7 +139,7 @@ void Maps::consume()
     timeout.start();
     if (!received) {
         expected = reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
-        if (expected < 100 || expected > 4LL * 1024 * 1024 * 1024)
+        if (expected < 100 || expected > 64LL * 1024 * 1024 * 1024)
             return stop("Invalid map size");
         QStorageInfo disk(dir);
         if (disk.isValid() && disk.bytesAvailable() < expected + 16 * 1024 * 1024)

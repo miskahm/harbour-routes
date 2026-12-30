@@ -72,6 +72,10 @@ int layerFor(const QByteArray& tag)
             return 5;
         return 4;
     }
+    if (tag == "natural=sea")
+        return 1;
+    if (tag == "natural=nosea")
+        return 0;
     if (tag == "natural=water" || tag == "landuse=reservoir" || tag == "waterway=riverbank")
         return 1;
     if (tag == "natural=coastline" || tag.startsWith("waterway="))
@@ -162,11 +166,12 @@ bool Mapsforge::parse(const QByteArray& header, qint64 fileSize)
         quint64 length = in.number(4);
         check(length <= 65512 && length + 24 <= quint64(header.size()));
         in.end = in.p + length;
-        check(in.number(4) == 5 && in.number(8) == quint64(fileSize));
+        const auto version = in.number(4);
+        check(version >= 3 && version <= 5 && in.number(8) == quint64(fileSize));
         in.take(8);
         auto coord = [&] { return qint32(in.number(4)) / 1e6; };
         double south = coord(), west = coord(), north = coord(), east = coord();
-        check(south >= -85.1 && north <= 85.1 && south < north && west >= -180 && east <= 180 && west < east);
+        check(south >= -90 && north <= 90 && south < north && west >= -180 && east <= 180 && west < east);
         in.take(2);
         check(in.string() == "Mercator");
         int flags = in.byte();
@@ -194,8 +199,13 @@ bool Mapsforge::parse(const QByteArray& header, qint64 fileSize)
             int base = in.byte(), low = in.byte(), high = in.byte();
             check(base <= 16 && low <= high && high <= 24);
             int n = 1 << base;
-            int x = qFloor((west + 180) * n / 360), y = qFloor(tileY(north, n));
-            int width = qFloor((east + 180) * n / 360) - x + 1, height = qFloor(tileY(south, n)) - y + 1;
+            // Polar bounds and 180 degrees are inclusive in the overview map.
+            auto column = [n](double lon) { return qBound(0, qFloor((lon + 180) * n / 360), n - 1); };
+            auto row = [n](double lat) {
+                return qBound(0, qFloor(tileY(qBound(-85.05113, lat, 85.05113), n)), n - 1);
+            };
+            int x = column(west), y = row(north);
+            int width = column(east) - x + 1, height = row(south) - y + 1;
             quint64 start = in.number(8), bytes = in.number(8);
             check(start >= previous && start <= quint64(fileSize) && bytes <= quint64(fileSize) - start
                 && bytes >= quint64(width) * height * 5);
@@ -213,7 +223,7 @@ bool Mapsforge::parse(const QByteArray& header, qint64 fileSize)
 bool Mapsforge::render(
     const QString& path, QPointF center, double scale, QSize size, QVector<Feature>* layers) const
 {
-    if (intervals.isEmpty() || scale < 220)
+    if (intervals.isEmpty() || (intervals.last().base <= 5 ? scale >= 220 : scale < 220))
         return false;
     const auto& zoom = intervals.last();
     double n = 1 << zoom.base;

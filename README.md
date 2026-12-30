@@ -35,7 +35,9 @@ Install the [RPM](https://github.com/miskahm/harbour-routes/releases/latest) on 
 
 ## Offline maps
 
-In the local 0.3.0 build, open **Offline maps**, choose a country and press **Download**. The catalogue covers Denmark, Estonia, Finland, Iceland, Latvia, Lithuania, Norway and Sweden. You can cancel a transfer or remove a map without deleting workouts. The existing Finland map stays in place. The public 0.1.0 release still uses [manual Finland installation](https://github.com/miskahm/harbour-routes/tree/v0.1.0#offline-maps).
+In Routes 0.4.0, open **Offline maps**, search for a country or region and tap **Download**. Use **Show** to browse by region or see only installed maps. The catalogue includes all 416 files in the [Mapsforge v5 directory](https://download.mapsforge.org/maps/v5/) as of 30 December 2026. **World overview** shows coastlines at wide zoom levels. Download a regional map for streets.
+
+You can cancel a download or remove a map without deleting workouts. Maps installed in earlier versions remain available. The public 0.1.0 release still uses [manual Finland installation](https://github.com/miskahm/harbour-routes/tree/v0.1.0#offline-maps).
 
 The phone downloads [Mapsforge maps](https://download.mapsforge.org/) directly over HTTPS from the Esslingen mirror. No computer or tunnel is needed. Wi-Fi is recommended for large downloads. Allow **Internet** for the connection and keep Routes open during the transfer. After installation, the map follows your position automatically and works offline. Outside the installed regions you can still record, review and export your track.
 
@@ -52,7 +54,7 @@ Each share replaces the sending app's snapshot. Share again after changes or del
 
 ## Privacy
 
-Only a manual map download makes a network request. The mirror sees your IP address and the requested country. It sends no GPS points, workouts or ring data to the map server. Sailfish positioning services follow your system settings.
+Only a manual map download makes a network request. The mirror sees your IP address and the requested map. Routes sends no GPS points, workouts or ring data to the map server. Sailfish positioning services follow your system settings.
 
 - **Private history** lives in `~/.local/share/harbour-routes/harbour-routes/routes.db`.
 - **Shared summaries** live in `Documents/Routes/workouts-v1.json` and `Documents/Routes/oura-v1.json`. These plaintext files exclude GPS points, ring keys and raw ring events. Other apps with Documents access can read them.

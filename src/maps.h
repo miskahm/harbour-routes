@@ -15,8 +15,7 @@ class Maps : public QObject {
 
 public:
     Maps(QString directory, QString catalogue,
-        QUrl source
-        = QUrl("https://ftp-stud.hs-esslingen.de/pub/Mirrors/download.mapsforge.org/maps/v5/europe/"));
+        QUrl source = QUrl("https://ftp-stud.hs-esslingen.de/pub/Mirrors/download.mapsforge.org/maps/v5/"));
     QVariantList regions() const;
     QString active() const { return current; }
     QString message() const { return status; }
@@ -32,7 +31,7 @@ private:
     void consume();
     void finish();
     void stop(QString message);
-    QString path(QString id) const { return dir + "/" + id + ".map"; }
+    QString path(QString id) const;
     QString installedPath(QString id) const;
     QString dir, current, status;
     QUrl base;
