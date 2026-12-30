@@ -23,6 +23,7 @@ public:
     Q_INVOKABLE void zoom(int delta);
     Q_INVOKABLE void moveBy(double dx, double dy);
     Q_INVOKABLE void reset();
+    Q_INVOKABLE void reload();
 signals:
     void changed();
 
@@ -38,6 +39,9 @@ private:
     QImage background;
     QPointF cachedCenter;
     double cachedScale = 0;
-    QString file;
-    QHash<int, QPair<quint32, quint32>> index;
+    struct Cell {
+        QString path;
+        quint32 offset = 0, length = 0;
+    };
+    QHash<int, Cell> index;
 };

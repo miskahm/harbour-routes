@@ -218,7 +218,7 @@ bool Tracker::finish(bool save)
         if (!query("UPDATE workouts SET saved=1,ms=?,meters=? WHERE id=?", { duration, meters, current })
                 .isActive())
             return false;
-    } else if (!remove(current))
+    } else if (!erase(current))
         return false;
     if (save)
         play("save");
@@ -234,8 +234,13 @@ bool Tracker::finish(bool save)
 }
 bool Tracker::remove(int id)
 {
-    if (active && id == current)
+    if (id <= 0 || id == current || !erase(id))
         return false;
+    refresh();
+    return true;
+}
+bool Tracker::erase(int id)
+{
     if (!db.transaction()) {
         report(db.lastError().text());
         return false;
@@ -246,7 +251,6 @@ bool Tracker::remove(int id)
         report("Could not remove workout");
         return false;
     }
-    refresh();
     return true;
 }
 
@@ -297,6 +301,7 @@ void Tracker::fix(double lat, double lon, double accuracy, qint64 stamp)
     longitude = lon;
     lastTime = stamp;
     newSegment = false;
+    emit pointAdded();
 
     // Compare committed distances so recovery and changes to sound settings never replay old milestones.
     if (intervalKm > 0) {

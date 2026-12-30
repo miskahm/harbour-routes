@@ -48,9 +48,11 @@ signals:
     void stateChanged();
     void changed();
     void historyChanged();
+    void pointAdded();
     void messageChanged();
 
 private:
+    bool erase(int id);
     void begin(QString sport);
     void play(const QString& name);
     QSqlQuery query(QString sql, QVariantList args = { });

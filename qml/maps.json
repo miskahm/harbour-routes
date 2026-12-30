@@ -1,0 +1,50 @@
+[
+  {
+    "id": "denmark",
+    "name": "Denmark",
+    "bytes": 68855142,
+    "sha256": "970187295d79049dd3937da76743cfacbaf50f81f2124666a6e677758ddd6566"
+  },
+  {
+    "id": "estonia",
+    "name": "Estonia",
+    "bytes": 35324998,
+    "sha256": "145ee7c8b297df20440be361951480cee39f56b75df63223ef9eb20bae8f1d8d"
+  },
+  {
+    "id": "finland",
+    "name": "Finland",
+    "bytes": 264920445,
+    "sha256": "ae4c30bb798ae77d6a3c85b13f7bdd633d76d07c28ed4bdf59874c17ccbb6a0e"
+  },
+  {
+    "id": "iceland",
+    "name": "Iceland",
+    "bytes": 33202159,
+    "sha256": "49271989a7cd554819431b4f65977aea4a185c1582058d749f30a75a25f55881"
+  },
+  {
+    "id": "latvia",
+    "name": "Latvia",
+    "bytes": 43427868,
+    "sha256": "9a499f9667450f1250d7cdbf6733f5efcd557d6f40af1659474a6f536ca8254a"
+  },
+  {
+    "id": "lithuania",
+    "name": "Lithuania",
+    "bytes": 41164907,
+    "sha256": "6519ab271a08cd450ad9bd16b0f2d4e70d35f4858f4c17a6c7b040480712872a"
+  },
+  {
+    "id": "norway",
+    "name": "Norway",
+    "bytes": 407277907,
+    "sha256": "f5c0972a85c3d255479e12e74c13be6646494d3f8b968ece7c0337497e13c635"
+  },
+  {
+    "id": "sweden",
+    "name": "Sweden",
+    "bytes": 269072991,
+    "sha256": "67c2b8849167e9a8473fbb90c05fdd366f93fbd5932f164597f67361dacd4523"
+  }
+]

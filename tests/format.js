@@ -1,0 +1,13 @@
+const assert = require("node:assert/strict")
+const context = {}
+require("node:vm").runInNewContext(require("node:fs").readFileSync("qml/Format.js", "utf8").replace(".pragma library", ""), context)
+assert.equal(context.duration(3601000), "1:00:01")
+assert.equal(context.speed({sport:"Run", meters:1000, ms:290000}), "4:50")
+assert.equal(context.speed({sport:"Ride", meters:5000, ms:600000}), "30.0")
+const points = [0, 990, 2010, 2010].map(meters => ({meters, ms:meters*100}))
+assert.deepEqual(Array.from(context.splits(points)), ["01:40","01:40"])
+const workouts = ["Run","Hike"].map(sport => ({sport, date:"2026-12-28", meters:1200, ms:360000}))
+const p = context.progress(workouts, "Run", new Date(2027,0,1))
+assert.equal(p.count, 1)
+assert.equal(p.weeks[7].meters, 1200)
+console.log("Formatting, interpolated splits and weekly progress passed")

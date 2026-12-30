@@ -12,7 +12,10 @@ int main(int argc, char** argv)
     QGuiApplication app(argc, argv);
     QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dir);
-    assert(QFile::link(QFileInfo(argv[1]).absoluteFilePath(), dir + "/finland.atlas"));
+    QDir source(argv[1]);
+    for (const auto& file : source.entryList(QStringList { "*.atlas" }, QDir::Files))
+        assert(QFile::link(source.absoluteFilePath(file), dir + "/" + file));
+    assert(QFile::exists(dir + "/finland.atlas"));
     MapView view;
     view.setWidth(920);
     view.setHeight(700);
@@ -24,4 +27,32 @@ int main(int argc, char** argv)
     view.paint(&painter);
     painter.end();
     assert(image.save(argv[2]));
+    struct City {
+        const char* country;
+        double lat, lon;
+    };
+    for (auto city : { City { "denmark", 55.676, 12.57 }, City { "estonia", 59.437, 24.75 },
+             City { "finland", 60.17, 24.94 }, City { "iceland", 64.146, -21.94 },
+             City { "latvia", 56.95, 24.11 }, City { "lithuania", 54.687, 25.28 },
+             City { "norway", 59.914, 10.75 }, City { "sweden", 59.33, 18.06 } }) {
+        auto path = dir + "/" + city.country + ".atlas";
+        if (!QFile::exists(path))
+            continue;
+        view.setPoints({ QVariantMap { { "lat", city.lat }, { "lon", city.lon }, { "segment", true } } });
+        auto pixels = [&] {
+            QPainter p(&image);
+            view.paint(&p);
+            p.end();
+            int painted = 0;
+            for (int y = 100; y < image.height(); y++)
+                for (int x = 0; x < image.width(); x++)
+                    painted += image.pixel(x, y) != 0xff1d1b19;
+            return painted;
+        };
+        assert(pixels() > 10000);
+        assert(QFile::remove(path));
+        view.reload();
+        assert(pixels() < 2000);
+        fprintf(stderr, "Rendered and removed %s\n", city.country);
+    }
 }

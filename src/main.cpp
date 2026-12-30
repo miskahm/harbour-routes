@@ -1,3 +1,4 @@
+#include "maps.h"
 #include "mapview.h"
 #include "exchange.h"
 #include "tracker.h"
@@ -21,6 +22,7 @@ int main(int argc, char** argv)
     QDir().mkpath(dir);
     Tracker tracker(dir + "/routes.db");
     Exchange exchange(false);
+    Maps maps(dir, SailfishApp::pathTo("qml/maps.json").toLocalFile());
     QHash<QString, QSoundEffect*> sounds;
     for (const QString& name : QStringList { "tick", "go", "pause", "save", "km", "km5", "km10" }) {
         auto sound = new QSoundEffect(app.data());
@@ -87,6 +89,7 @@ int main(int argc, char** argv)
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->rootContext()->setContextProperty("tracker", &tracker);
     view->rootContext()->setContextProperty("exchange", &exchange);
+    view->rootContext()->setContextProperty("mapStore", &maps);
     view->setTitle("Routes");
     view->setSource(SailfishApp::pathTo("qml/harbour-routes.qml"));
     if (view->status() == QQuickView::Error)

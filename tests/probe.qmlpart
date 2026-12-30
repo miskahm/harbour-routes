@@ -5,77 +5,116 @@
         property int step: 0
         property var testCover
         property int sessionId: 0
+        property int savedCount: 0
+        property bool downloadTest: false
+        property bool expectRing: false
+        function check(ok, label) {
+            if (!ok) {
+                console.warn("ROUTES_TEST_FAILED", step, label)
+                running = false
+                Qt.quit()
+                throw new Error(label)
+            }
+        }
+        function installed() {
+            var rows = mapStore.regions
+            for (var i=0; i<rows.length; ++i)
+                if (rows[i].id === "estonia") return rows[i].installed && rows[i].sizeMatches
+            return false
+        }
         onTriggered: {
             step++
-            var isRing = typeof oura !== "undefined"
-            if (step < 11 || step > 39) console.log("QA", step, pageStack.currentPage, pageStack.currentPage.width)
-            if (isRing) {
+            if (typeof oura !== "undefined") {
                 if (step === 1) {
-                    console.log("QA workouts", exchange.read().rows.length)
-                    console.log("QA",exchange.publishRing('{"activity_daily":{"2026-12-30":{"steps":500}}}',false))
+                    check(exchange.read().rows.length === 1, "shared workout")
                     pageStack.push(Qt.resolvedUrl("pages/SyncPage.qml"),{ring:true},PageStackAction.Immediate)
                 }
-                if (step === 3) Qt.quit()
+                if (step === 3) {
+                    check(pageStack.currentPage.rows.length === 1, "workout on ring page")
+                    exchange.publishRing('{"activity_daily":{"2026-12-30":{"steps":500}}}',false)
+                    Qt.quit()
+                }
                 return
             }
             if (step === 1) {
-                console.log("QA history", tracker.history.length,exchange.publishWorkouts(tracker.history))
+                tracker.sounds = false
+                check(tracker.history.length === 1, "seed")
+                exchange.publishWorkouts(tracker.history)
                 pageStack.push(Qt.resolvedUrl("Detail.qml"),{workout:tracker.history[0]},PageStackAction.Immediate)
             }
             if (step === 2) {
-                console.log("QA points",pageStack.currentPage.points.length, tracker.exportGpx(1))
+                check(pageStack.currentPage.points.length === 3, "points")
                 pageStack.push(Qt.resolvedUrl("Confirm.qml"),{workoutId:1},PageStackAction.Immediate)
             }
-            if (step === 3) pageStack.pop(pageStack.find(function(p) {return p.objectName === "home"}),PageStackAction.Immediate)
+            if (step === 3) pageStack.pop(pageStack.find(function(p) { return p.objectName === "home" }),PageStackAction.Immediate)
             if (step === 4) pageStack.push(Qt.resolvedUrl("SyncPage.qml"),{},PageStackAction.Immediate)
             if (step === 5) {
-                console.log("QA ring", pageStack.currentPage.rows.length)
-                pageStack.pop(pageStack.find(function(p) {return p.objectName === "home"}),PageStackAction.Immediate)
+                check(pageStack.currentPage.rows.length === (expectRing ? 1 : 0), "ring rows")
+                if (expectRing) check(pageStack.currentPage.rows[0].steps === 500, "step count")
+                pageStack.pop(pageStack.find(function(p) { return p.objectName === "home" }),PageStackAction.Immediate)
             }
             if (step === 6) pageStack.push(Qt.resolvedUrl("Progress.qml"),{},PageStackAction.Immediate)
             if (step === 7) {
-                console.log("QA progress",pageStack.currentPage.summary.meters,pageStack.currentPage.summary.ms)
-                pageStack.pop(null,PageStackAction.Immediate)
+                check(pageStack.currentPage.summary.meters === 1100, "progress")
+                pageStack.pop(pageStack.find(function(p) { return p.objectName === "home" }),PageStackAction.Immediate)
                 pageStack.currentPage.sportSelected("Run")
                 testCover = window.cover.createObject(pageStack.currentPage, {width:330, height:530})
-                console.log("QA cover sport",testCover.sport)
-                tracker.cue.connect(function(sound) { console.log("QA sound",sound,tracker.countdown) })
                 testCover.pressAction()
-                console.log("QA countdown",tracker.countdown,!tracker.running)
+                check(tracker.countdown === 3 && !tracker.running, "countdown")
                 testCover.pressAction()
-                console.log("QA cancel",tracker.countdown===0,!tracker.live.id)
+                check(!tracker.countdown && !tracker.live.id, "cancel")
                 testCover.pressAction()
             }
             if (step === 8) {
                 if (tracker.countdown) { step--; return }
                 sessionId = tracker.live.id
-                console.log("QA cover start",tracker.running,tracker.live.sport)
+                check(tracker.running && tracker.live.sport === "Run", "start")
             }
             if (step === 9) {
                 testCover.pressAction()
-                console.log("QA cover pause",!tracker.running,tracker.live.id===sessionId)
+                check(!tracker.running && tracker.live.id === sessionId, "pause")
             }
             if (step === 10) {
                 testCover.pressAction()
-                console.log("QA cover resume",tracker.running,tracker.live.id===sessionId)
+                check(tracker.running && tracker.live.id === sessionId, "resume")
                 testCover.destroy()
             }
             if (step >= 11 && step < 40) {
-                if (!tracker.live.accuracy && step < 39) return
+                if (!tracker.live.accuracy && step < 39 && !expectRing) return
                 step = 40
-                console.log("QA source",tracker.message, tracker.live.accuracy > 0,tracker.region.lat !== undefined); tracker.pause()
+                tracker.pause()
             }
             if (step === 41) {
-                var savedId = tracker.live.id
-                console.log("QA saved", tracker.finish(true), tracker.points(savedId).length)
-                pageStack.push(Qt.resolvedUrl("MapPage.qml"),{workoutId:savedId},PageStackAction.Immediate)
+                check(tracker.finish(true), "save")
+                savedCount = tracker.points(sessionId).length
+                console.warn("ROUTES_GPS", savedCount > 0)
+                pageStack.push(Qt.resolvedUrl("MapPage.qml"),{workoutId:sessionId},PageStackAction.Immediate)
             }
             if (step === 42) {
-                console.log("QA reopened",pageStack.currentPage.track.length)
-                tracker.remove(pageStack.currentPage.workoutId)
-                pageStack.pop(null,PageStackAction.Immediate)
+                check(pageStack.currentPage.track.length === savedCount, "reopen")
+                check(tracker.remove(sessionId), "delete saved workout")
+                pageStack.pop(pageStack.find(function(p) { return p.objectName === "home" }),PageStackAction.Immediate)
             }
-            if (step === 43) pageStack.push(Qt.resolvedUrl("MapPage.qml"),{workoutId:1},PageStackAction.Immediate)
-            if (step === 44) Qt.quit()
+            if (step === 43) pageStack.push(Qt.resolvedUrl("Maps.qml"),{},PageStackAction.Immediate)
+            if (step === 44) {
+                check(pageStack.currentPage.objectName === "offlineMaps", "map page")
+                if (downloadTest && !expectRing) mapStore.download("estonia")
+            }
+            if (step === 45) {
+                if (mapStore.active) { step--; return }
+                if (downloadTest && !expectRing) {
+                    check(installed(), "download")
+                    pageStack.currentPage.confirmRemoval("Estonia", "estonia")
+                }
+            }
+            if (step === 47 && downloadTest && !expectRing) {
+                check(pageStack.currentPage.key === "estonia", "confirm map")
+                pageStack.currentPage.accept()
+            }
+            if (step === 49) {
+                check(!installed(), "remove")
+                tracker.exportGpx(1)
+                Qt.quit()
+            }
         }
     }

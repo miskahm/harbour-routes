@@ -24,11 +24,12 @@ function splits(points) {
     var list = [], target = 1000, last = 0
     for (var i=1; i<points.length; i++) {
         var a = points[i-1], b = points[i]
-        if (b.meters < target) continue
-        var ms = a.ms + (b.ms-a.ms)*(target-a.meters)/(b.meters-a.meters)
-        list.push(duration(ms-last))
-        last = ms
-        target += 1000
+        while (a.meters < target && b.meters >= target) {
+            var ms = a.ms + (b.ms-a.ms)*(target-a.meters)/(b.meters-a.meters)
+            list.push(duration(ms-last))
+            last = ms
+            target += 1000
+        }
     }
     return list
 }

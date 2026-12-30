@@ -10,11 +10,23 @@ Page {
     property var track: tracker.points(workoutId)
     backgroundColor: Chart.colors.bg
     backNavigation: false
+    property bool dirty: false
+    Connections {
+        target: tracker
+        onPointAdded: if (page.live) page.dirty = true
+        onStateChanged: if (page.live && !tracker.running) page.refresh()
+    }
+    function refresh() {
+        if (!dirty) return
+        track = tracker.points(workoutId)
+        dirty = false
+    }
     Timer {
         interval: 3000
         repeat: true
         running: page.live && tracker.running && Qt.application.state === Qt.ApplicationActive
-        onTriggered: page.track = tracker.points(page.workoutId)
+        triggeredOnStart: true
+        onTriggered: page.refresh()
     }
     PageTitleBar {
         id: top

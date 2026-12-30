@@ -12,6 +12,7 @@ Item {
     signal expand()
     function zoom(delta) { map.zoom(delta) }
     function reset() { map.reset() }
+    Connections { target: mapStore; onMapsChanged: map.reload() }
     OfflineMap {
         id: map
         anchors.fill: parent

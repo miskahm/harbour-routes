@@ -1,6 +1,7 @@
 #pragma once
 #include <QDate>
 #include <QDir>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -71,16 +72,22 @@ public:
         QFile file(path(peer));
         if (!file.exists())
             return { { "status", "No snapshot from " + peer + " yet" } };
+        QFileInfo info(file);
+        if (!info.isFile() || info.isSymLink() || info.size() > limit)
+            return { { "status", "Invalid snapshot" } };
         if (!file.open(QIODevice::ReadOnly))
             return { { "status", file.errorString() } };
         auto obj = QJsonDocument::fromJson(file.read(limit + 1)).object();
-        if (file.size() > limit || obj.value("version").toInt() != 1 || obj.value("source").toString() != peer
+        double updated = obj.value("updated").toDouble(-1);
+        if (updated < 0 || updated > 253402300799999. || file.size() > limit
+            || obj.value("version").toInt() != 1 || obj.value("source").toString() != peer
             || !obj.value("rows").isArray())
             return { { "status", "Invalid snapshot" } };
         QVariantList rows;
         for (auto v : obj.value("rows").toArray()) {
             auto r = v.toObject();
-            if (!QDate::fromString(r.value("date").toString(), Qt::ISODate).isValid())
+            auto date = r.value("date").toString();
+            if (date.size() != 10 || !QDate::fromString(date, Qt::ISODate).isValid())
                 continue;
             if (peer == "workouts") {
                 if (!QStringList { "Run", "Walk", "Ride", "Hike" }.contains(r.value("sport").toString())
@@ -89,15 +96,21 @@ public:
                     continue;
             } else {
                 for (QString field : QStringList { "sleep", "steps", "active_kcal" })
-                    if (!r.value(field).isDouble())
+                    if (r.value(field).toDouble(-1) < 0
+                        || r.value(field).toDouble() > (field == "sleep" ? 100 : 1000000))
                         r.remove(field);
             }
-            rows.append(r.toVariantMap());
+            QVariantMap row { { "date", date } };
+            const QStringList fields = peer == "workouts" ? QStringList { "time", "ms", "sport", "meters" }
+                                                          : QStringList { "sleep", "steps", "active_kcal" };
+            for (const auto& field : fields)
+                if (r.contains(field))
+                    row.insert(field, r.value(field).toVariant());
+            if (row.size() > 1)
+                rows.append(row);
         }
         return { { "status",
-                     "Shared "
-                         + QDateTime::fromMSecsSinceEpoch(qint64(obj.value("updated").toDouble()))
-                             .toString("dd MMM HH:mm") },
+                     "Shared " + QDateTime::fromMSecsSinceEpoch(qint64(updated)).toString("dd MMM HH:mm") },
             { "rows", rows } };
     }
     Q_INVOKABLE QString withdraw()

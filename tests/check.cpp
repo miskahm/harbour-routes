@@ -135,6 +135,7 @@ int main(int argc, char** argv)
         double distance = t.live()["meters"].toDouble();
         assert(distance > 11 && distance < 11.2);
         t.pause();
+        assert(!t.remove(id) && t.points(id).size() == 2);
         auto ms = t.live()["ms"];
         QThread::msleep(10);
         t.fix(61, 25, 5, time + 4000);
@@ -184,6 +185,18 @@ int main(int argc, char** argv)
     auto day = routes.read()["rows"].toList().first().toMap();
     assert(day["sleep"] == 83 && day["steps"] == 500 && day.size() == 4);
     ring.withdraw();
+    assert(routes.read()["rows"].isNull());
+    QFile snapshot(tmp.filePath("oura-v1.json"));
+    assert(snapshot.open(QIODevice::WriteOnly));
+    snapshot.write(R"({"source":"oura","version":1,"updated":1,"rows":[{"date":"2026-12-24","sleep":101,"steps":2,"extra":12,"active_kcal":-2}]})");
+    snapshot.close();
+    auto filtered = routes.read()["rows"].toList().first().toMap();
+    assert(filtered.size() == 2 && filtered["steps"] == 2);
+    assert(snapshot.resize(4194305));
+    assert(routes.read()["rows"].isNull());
+    assert(snapshot.open(QIODevice::WriteOnly));
+    snapshot.write(R"({"source":"oura","version":1,"updated":1e100,"rows":[]})");
+    snapshot.close();
     assert(routes.read()["rows"].isNull());
     t.start("Walk");
     assert(t.finish(false) && t.history().size() == 1);

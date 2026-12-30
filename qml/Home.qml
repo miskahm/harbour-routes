@@ -17,10 +17,15 @@ Page {
         target: Qt.application
         onStateChanged: if (Qt.application.state === Qt.ApplicationActive) tracker.refresh()
     }
-    function redraw() { trace = recording ? tracker.points(live.id) : [] }
+    property bool dirty: true
+    function redraw() {
+        trace = recording ? tracker.points(live.id) : []
+        dirty = false
+    }
     onRecordingChanged: redraw()
     Connections {
         target: tracker
+        onPointAdded: page.dirty = true
         onStateChanged: if (!tracker.running) page.redraw()
     }
     onStatusChanged: if (status === PageStatus.Active && recording) redraw()
@@ -28,7 +33,7 @@ Page {
         interval: 4000
         repeat: true
         running: tracker.running && page.status === PageStatus.Active && Qt.application.state === Qt.ApplicationActive
-        onTriggered: page.redraw()
+        onTriggered: if (page.dirty) page.redraw()
         triggeredOnStart: true
     }
     PageTitleBar {
@@ -160,6 +165,11 @@ Page {
                     text: "Oura sync"
                     onClicked: pageStack.push(Qt.resolvedUrl("SyncPage.qml"))
                 }
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Offline maps"
+                onClicked: pageStack.push(Qt.resolvedUrl("Maps.qml"))
             }
             TextSwitch {
                 text: "Workout sounds"

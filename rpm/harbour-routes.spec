@@ -1,14 +1,17 @@
 Name:       harbour-routes
 Summary:    Local GPS workout recorder for Sailfish OS
-Version:    0.1.0
-Release:    8
+Version:    0.2.0
+Release:    1
 License:    MIT
+URL:        https://github.com/miskahm/harbour-routes
 Source0:    %{name}-%{version}.tar.bz2
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig(sailfishapp)
 BuildRequires:  pkgconfig(Qt5Core)
+BuildRequires:  pkgconfig(Qt5Network)
+BuildRequires:  pkgconfig(zlib)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires: pkgconfig(Qt5Sql)
@@ -16,8 +19,7 @@ BuildRequires: pkgconfig(Qt5Positioning)
 BuildRequires: pkgconfig(Qt5Multimedia)
 Requires: qt5-qtmultimedia-plugin-audio-pulseaudio
 BuildRequires: pkgconfig(keepalive)
-Requires: qt5-plugin-position-geoclue
-Requires: qt5-plugin-sqldriver-sqlite
+# The stock Sailfish browser and shell supply the GeoClue and SQLite drivers.
 
 %description
 Offline GPS workout history, GPX export and local Oura summary exchange.
@@ -26,12 +28,13 @@ Offline GPS workout history, GPX export and local Oura summary exchange.
 %setup -q -n %{name}-%{version}
 
 %build
-%cmake
+%cmake .
 make %{?_smp_mflags}
 
 %install
 rm -rf %{buildroot}
 %cmake_install
+%{__strip} --strip-unneeded %{buildroot}%{_bindir}/%{name}
 
 %files
 %defattr(-,root,root,-)
@@ -43,6 +46,9 @@ rm -rf %{buildroot}
 %{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 %{_datadir}/applications/%{name}.desktop
 %changelog
+* Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.2.0-1
+- Download and manage offline country maps in Routes.
+
 * Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.1.0-8
 - Add selectable kilometre alerts with distinct 5 km and 10 km chimes.
 

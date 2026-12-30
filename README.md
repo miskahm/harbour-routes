@@ -35,15 +35,9 @@ Install the [RPM](https://github.com/miskahm/harbour-routes/releases/latest) on 
 
 ## Offline maps
 
-Routes records and displays your track without a map download. For streets and paths in Finland, download **finland.atlas** from the [release assets](https://github.com/miskahm/harbour-routes/releases/latest). Close Routes, then run this on the phone as your normal user if you saved the file in Downloads.
+In the local 0.2.0 build, open **Offline maps**, choose a country and press **Download**. The catalogue covers Denmark, Estonia, Finland, Iceland, Latvia, Lithuania, Norway and Sweden. You can cancel a transfer or remove a map without deleting workouts. The existing Finland map stays in place. The public 0.1.0 release still uses [manual Finland installation](https://github.com/miskahm/harbour-routes/tree/v0.1.0#offline-maps).
 
-```sh
-dir="$HOME/.local/share/harbour-routes/harbour-routes"
-mkdir -p "$dir"
-cp "$HOME/Downloads/finland.atlas" "$dir/finland.atlas"
-```
-
-Reopen Routes. The map follows your position automatically. Outside the installed region, recording and GPX export still work. You can also [build an atlas for another region](BUILDING.md#build-a-regional-map).
+The local build gets maps from a [workstation over SSH](BUILDING.md#local-map-server). Allow **Internet** for the connection and keep Routes open during the transfer. After installation, the map follows your position automatically and works offline. Outside the installed regions you can still record, review and export your track.
 
 ## Connect Oura
 
@@ -58,7 +52,7 @@ Each share replaces the sending app's snapshot. Share again after changes or del
 
 ## Privacy
 
-Routes has no network client. Sailfish positioning services follow your system settings.
+Only a manual map download makes a network request. Routes requests the selected country file on the phone’s loopback interface. It sends no GPS points, workouts or ring data to the map server. Sailfish positioning services follow your system settings.
 
 - **Private history** lives in `~/.local/share/harbour-routes/harbour-routes/routes.db`.
 - **Shared summaries** live in `Documents/Routes/workouts-v1.json` and `Documents/Routes/oura-v1.json`. These plaintext files exclude GPS points, ring keys and raw ring events. Other apps with Documents access can read them.
@@ -66,4 +60,4 @@ Routes has no network client. Sailfish positioning services follow your system s
 
 ## Development and licensing
 
-See [Building and testing](BUILDING.md) for SDK setup, tests and map conversion. The app is [MIT licensed](LICENSE) and reuses interface components from [harbour-oura](https://github.com/miskahm/harbour-oura). The optional atlas uses [Geofabrik extracts](https://download.geofabrik.de/europe/finland.html) of OpenStreetMap data and is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+See [Building and testing](BUILDING.md) for SDK setup, tests and map conversion. The app is [MIT licensed](LICENSE) and reuses interface components from [harbour-oura](https://github.com/miskahm/harbour-oura). The optional maps use [Geofabrik extracts](https://download.geofabrik.de/europe/) of OpenStreetMap data and are distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

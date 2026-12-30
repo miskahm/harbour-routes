@@ -1,9 +1,12 @@
 #include "mapview.h"
 #include <QDataStream>
+#include <QDir>
 #include <QFile>
 #include <QPainter>
 #include <QStandardPaths>
+#include <QtEndian>
 #include <QtMath>
+#include <zlib.h>
 
 static QPointF project(const QVariantMap& fix)
 {
@@ -11,23 +14,52 @@ static QPointF project(const QVariantMap& fix)
     double lat = qBound(-85., fix.value("lat").toDouble(), 85.);
     return { (lon + 180) * 4096 / 360, 2048 * (1 - asinh(tan(qDegreesToRadians(lat))) / M_PI) };
 }
-MapView::MapView()
+MapView::MapView() { reload(); }
+
+void MapView::reload()
 {
-    file = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/finland.atlas";
-    QFile f(file);
-    if (!f.open(QIODevice::ReadOnly))
-        return;
-    QDataStream in(&f);
-    quint32 signature, count;
-    in >> signature >> count;
-    if (signature != 0x52544531 || count > 500000)
-        return;
-    for (quint32 i = 0; i < count && in.status() == QDataStream::Ok; i++) {
-        quint32 key, pos, len;
-        in >> key >> pos >> len;
-        index.insert(key, qMakePair(pos, len));
+    index.clear();
+    cachedScale = 0;
+    QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    for (const auto& file : dir.entryList(QStringList { "*.atlas" }, QDir::Files)) {
+        QFile f(dir.filePath(file));
+        if (!f.open(QIODevice::ReadOnly))
+            continue;
+        QDataStream in(&f);
+        quint32 signature, count;
+        in >> signature >> count;
+        if (in.status() != QDataStream::Ok || signature != 0x52544531 || count > 500000)
+            continue;
+        const auto size = f.size();
+        for (quint32 i = 0; i < count; i++) {
+            quint32 key, pos, len;
+            in >> key >> pos >> len;
+            if (in.status() != QDataStream::Ok || key >= 1u << 24 || pos < 8 + count * 12 || len < 5
+                || len > 8388608 || qint64(pos) + len > size)
+                break;
+            // Border cells occur in both extracts. Prefer the denser one and draw it once.
+            if (index.value(key).length < len)
+                index.insert(key, Cell { f.fileName(), pos, len });
+        }
     }
+    update();
 }
+
+static QByteArray decompress(const QByteArray& data)
+{
+    if (data.size() < 5)
+        return { };
+    auto bytes = reinterpret_cast<const uchar*>(data.constData());
+    uLongf length = qFromBigEndian<quint32>(bytes);
+    if (!length || length > 16777216)
+        return { };
+    QByteArray result(int(length), Qt::Uninitialized);
+    if (uncompress(reinterpret_cast<Bytef*>(result.data()), &length, bytes + 4, data.size() - 4) != Z_OK
+        || length != uLongf(result.size()))
+        return { };
+    return result;
+}
+
 void MapView::setRegion(QVariantMap value)
 {
     if (area == value)
@@ -92,23 +124,41 @@ void MapView::render(QPainter& p, QSize size)
     QPointF half(size.width() / 2., size.height() / 2.);
     auto min = center - half / scale, max = center + half / scale;
     QVector<Feature> layers[10];
-    QFile f(file);
-    if (!index.isEmpty() && scale >= 220 && f.open(QIODevice::ReadOnly)) {
+    QFile f;
+    bool covered = false;
+    if (!index.isEmpty() && scale >= 220) {
         for (int x = qFloor(min.x()); x <= qFloor(max.x()); x++)
             for (int y = qFloor(min.y()); y <= qFloor(max.y()); y++) {
                 if (x < 0 || y < 0 || x >= 4096 || y >= 4096)
                     continue;
                 auto cell = index.value((x << 12) | y);
-                if (!cell.second || !f.seek(cell.first))
+                if (!cell.length)
                     continue;
-                auto raw = qUncompress(f.read(cell.second));
+                if (f.fileName() != cell.path) {
+                    f.close();
+                    f.setFileName(cell.path);
+                }
+                if ((!f.isOpen() && !f.open(QIODevice::ReadOnly)) || !f.seek(cell.offset))
+                    continue;
+                auto raw = decompress(f.read(cell.length));
+                covered |= !raw.isEmpty();
                 QDataStream in(raw);
                 while (!in.atEnd() && in.status() == QDataStream::Ok) {
                     quint8 layer;
                     QByteArray name;
                     quint16 count;
-                    in >> layer >> name >> count;
-                    if (layer >= 10 || !count)
+                    quint32 length;
+                    in >> layer >> length;
+                    if (length == 0xffffffffu)
+                        length = 0;
+                    if (in.status() != QDataStream::Ok || length > 4096)
+                        break;
+                    name.resize(int(length));
+                    if (length && in.readRawData(name.data(), int(length)) != int(length))
+                        break;
+                    in >> count;
+                    if (in.status() != QDataStream::Ok || layer >= 10 || !count
+                        || in.device()->bytesAvailable() < 4 * count)
                         break;
                     if ((scale < 1400 && (layer == 4 || layer == 5))
                         || (scale < 512 && (layer == 6 || layer == 3 || layer == 8))) {
@@ -180,10 +230,10 @@ void MapView::render(QPainter& p, QSize size)
             p.drawText(rect, Qt::AlignCenter, feat.name);
         }
     }
-    if (index.isEmpty() || scale < 220) {
+    if (!covered) {
         p.setPen(Qt::white);
         p.drawText(QRect(QPoint(), size), Qt::AlignTop | Qt::AlignHCenter,
-            index.isEmpty() ? "Route only · no offline map" : "Zoom in for streets");
+            index.isEmpty() || scale >= 220 ? "Route only · no offline map" : "Zoom in for streets");
     }
 }
 void MapView::paint(QPainter* p)
