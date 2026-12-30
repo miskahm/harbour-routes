@@ -1,0 +1,25 @@
+# Build outputs
+build/
+.mb2/
+installroot/
+RPMS/
+dist/
+*.rpm
+*.tar.bz2
+
+# CMake / C++ build leftovers
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.o
+*.moc
+harbour-routes_autogen/
+/harbour-routes
+documentation.list
+install_manifest.txt
+
+# Editor / OS
+*.swp
+*~
+.DS_Store

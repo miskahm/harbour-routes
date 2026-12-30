@@ -1,0 +1,57 @@
+    Timer {
+        interval: 450
+        running: true
+        repeat: true
+        property int step: 0
+        onTriggered: {
+            step++
+            var isRing = typeof oura !== "undefined"
+            if (step < 11 || step > 39) console.log("QA", step, pageStack.currentPage, pageStack.currentPage.width)
+            if (isRing) {
+                if (step === 1) {
+                    console.log("QA workouts", exchange.read().rows.length)
+                    console.log("QA",exchange.publishRing('{"activity_daily":{"2026-12-30":{"steps":500}}}',false))
+                    pageStack.push(Qt.resolvedUrl("pages/SyncPage.qml"),{ring:true},PageStackAction.Immediate)
+                }
+                if (step === 3) Qt.quit()
+                return
+            }
+            if (step === 1) {
+                console.log("QA history", tracker.history.length,exchange.publishWorkouts(tracker.history))
+                pageStack.push(Qt.resolvedUrl("Detail.qml"),{workout:tracker.history[0]},PageStackAction.Immediate)
+            }
+            if (step === 2) {
+                console.log("QA points",pageStack.currentPage.points.length, tracker.exportGpx(1))
+                pageStack.push(Qt.resolvedUrl("Confirm.qml"),{workoutId:1},PageStackAction.Immediate)
+            }
+            if (step === 3) pageStack.pop(pageStack.find(function(p) {return p.objectName === "home"}),PageStackAction.Immediate)
+            if (step === 4) pageStack.push(Qt.resolvedUrl("SyncPage.qml"),{},PageStackAction.Immediate)
+            if (step === 5) {
+                console.log("QA ring", pageStack.currentPage.rows.length)
+                pageStack.pop(pageStack.find(function(p) {return p.objectName === "home"}),PageStackAction.Immediate)
+            }
+            if (step === 6) pageStack.push(Qt.resolvedUrl("Progress.qml"),{},PageStackAction.Immediate)
+            if (step === 7) {
+                console.log("QA progress",pageStack.currentPage.summary.meters,pageStack.currentPage.summary.ms)
+                pageStack.pop(null,PageStackAction.Immediate)
+                tracker.start("Run")
+            }
+            if (step >= 10 && step < 40) {
+                if (!tracker.live.accuracy && step < 39) return
+                step = 40
+                console.log("QA source",tracker.message, tracker.live.accuracy > 0,tracker.region.lat !== undefined); tracker.pause()
+            }
+            if (step === 41) {
+                var savedId = tracker.live.id
+                console.log("QA saved", tracker.finish(true), tracker.points(savedId).length)
+                pageStack.push(Qt.resolvedUrl("MapPage.qml"),{workoutId:savedId},PageStackAction.Immediate)
+            }
+            if (step === 42) {
+                console.log("QA reopened",pageStack.currentPage.track.length)
+                tracker.remove(pageStack.currentPage.workoutId)
+                pageStack.pop(null,PageStackAction.Immediate)
+            }
+            if (step === 43) pageStack.push(Qt.resolvedUrl("MapPage.qml"),{workoutId:1},PageStackAction.Immediate)
+            if (step === 44) Qt.quit()
+        }
+    }

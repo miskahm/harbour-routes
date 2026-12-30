@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-routes
+Exec=harbour-routes
+Name=Routes
+Comment=Local GPS workout recorder
+Categories=Utility;
+
+[X-Sailjail]
+Permissions=Location;Documents
+OrganizationName=harbour-routes
+ApplicationName=harbour-routes
