@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "Chart.js" as Chart
 import Routes 1.0
 
 Item {
@@ -19,12 +20,12 @@ Item {
         anchors.centerIn: parent
         visible: !panel.points.length
         text: !panel.follow ? "No GPS points" : panel.region.lat !== undefined ? "Approximate area" : "Waiting for location"
-        color: "#e1eded"
+        color: Chart.colors.ink2
         font.pixelSize: Theme.fontSizeSmall
     }
     Rectangle {
         visible: !panel.interactive && panel.points.length > 0
-        color: "#cc0a1d28"
+        color: Theme.rgba(Chart.colors.bg, 0.85)
         width: hint.width + Theme.paddingLarge
         height: hint.height + Theme.paddingMedium
         Label {
@@ -32,7 +33,7 @@ Item {
             anchors.centerIn: parent
             text: "Tap to expand"
             font.pixelSize: Theme.fontSizeExtraSmall
-            color: "#ecf6f5"
+            color: Chart.colors.ink
         }
     }
     MouseArea {
@@ -48,7 +49,7 @@ Item {
     Rectangle {
         anchors.bottom: parent.bottom
         anchors.right: parent.right
-        color: "#c4091b25"
+        color: Theme.rgba(Chart.colors.bg, 0.85)
         width: credit.width + Theme.paddingMedium
         height: credit.height + Theme.paddingSmall
         Label {
@@ -56,7 +57,7 @@ Item {
             anchors.centerIn: parent
             text: "© OpenStreetMap contributors · ODbL"
             font.pixelSize: Theme.fontSizeTiny
-            color: "#ecf6f5"
+            color: Chart.colors.ink
         }
     }
 }

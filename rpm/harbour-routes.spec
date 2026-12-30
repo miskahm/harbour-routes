@@ -1,7 +1,7 @@
 Name:       harbour-routes
 Summary:    Local GPS workout recorder for Sailfish OS
 Version:    0.1.0
-Release:    5
+Release:    6
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
 
@@ -41,5 +41,8 @@ rm -rf %{buildroot}
 %{_datadir}/icons/hicolor/172x172/apps/%{name}.png
 %{_datadir}/applications/%{name}.desktop
 %changelog
+* Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.1.0-6
+- Align the interface with Oura and start the chosen workout from the cover.
+
 * Wed Dec 30 2026 harbour-routes contributors <noreply@example.org> - 0.1.0-5
 - Initial GPS recorder with offline maps, GPX export and Oura summary exchange.

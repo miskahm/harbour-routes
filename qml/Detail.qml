@@ -1,10 +1,11 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "Chart.js" as Chart
 import "Format.js" as F
 
 Page {
     id: page
-    backgroundColor: "#0a1d28"
+    backgroundColor: Chart.colors.bg
     property var workout
     property var points: tracker.points(workout.id)
     property var splits: F.splits(points)
@@ -18,15 +19,29 @@ Page {
         }
         return ""
     }
-    SilicaFlickable {
-        anchors.fill: parent
+    PageTitleBar {
+        id: headerBar
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            leftMargin: Theme.horizontalPageMargin
+            rightMargin: Theme.horizontalPageMargin
+        }
+        title: page.workout.sport
+        detail: page.workout.date + "   " + page.workout.time
+    }
+    Flickable {
+        anchors { top: headerBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        clip: true
         contentHeight: column.height + Theme.paddingLarge
         Column {
             id: column
             width: parent.width
             spacing: Theme.paddingLarge
-            PageHeader { title: page.workout.sport + "   " + page.workout.date }
-            Stats { width: parent.width; workout: page.workout }
+            Item { width: 1; height: 1 }
+            Stats { x: Theme.horizontalPageMargin; width: parent.width-2*x; workout: page.workout }
+            SectionTitle { x: Theme.horizontalPageMargin; width: parent.width-2*x; text: "Route" }
             Trace {
                 x: Theme.horizontalPageMargin
                 width: parent.width-2*x
@@ -38,18 +53,24 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width-2*x
                 visible: text.length>0
-                color: "#67edcd"
+                color: Chart.colors.good
                 text: page.ring
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
             }
-            SectionHeader { text: "Kilometre splits"; visible: page.splits.length>0 }
+            SectionTitle { x: Theme.horizontalPageMargin; width: parent.width-2*x; text: "Kilometre splits"; visible: page.splits.length>0 }
             Repeater {
                 model: page.splits
-                delegate: Label {
+                delegate: Row {
                     x: Theme.horizontalPageMargin
-                    color: "#ecf6f5"
-                    text: (index+1) + " km     " + modelData
+                    width: parent.width-2*x
+                    Label { width: parent.width/2; color: Chart.colors.muted; text: (index+1) + " km" }
+                    Label {
+                        width: parent.width/2
+                        horizontalAlignment: Text.AlignRight
+                        color: Chart.colors.ink
+                        text: modelData
+                    }
                 }
             }
             Button {
@@ -65,7 +86,7 @@ Page {
                 text: "GPX includes locations and times in Documents/Routes."
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
-                color: "#9bc0c6"
+                color: Chart.colors.muted
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -73,6 +94,5 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("Confirm.qml"), {workoutId:page.workout.id})
             }
         }
-        VerticalScrollDecorator {}
     }
 }

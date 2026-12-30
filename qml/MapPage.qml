@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "Chart.js" as Chart
 import "Format.js" as F
 
 Page {
@@ -7,7 +8,7 @@ Page {
     property int workoutId
     property bool live: false
     property var track: tracker.points(workoutId)
-    backgroundColor: "#0a1d28"
+    backgroundColor: Chart.colors.bg
     backNavigation: false
     Timer {
         interval: 3000
@@ -15,17 +16,16 @@ Page {
         running: page.live && tracker.running && Qt.application.state === Qt.ApplicationActive
         onTriggered: page.track = tracker.points(page.workoutId)
     }
-    Row {
+    PageTitleBar {
         id: top
-        width: parent.width
-        IconButton {
-            icon.source: "image://theme/icon-m-back"
+        x: Theme.horizontalPageMargin
+        width: parent.width - 2*x
+        title: page.live ? (tracker.live.meters/1000).toFixed(2)+" km   ·   "+F.duration(tracker.live.ms) : "Saved route"
+        bottomPadding: Theme.paddingMedium
+        NavButton {
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.paddingSmall
             onClicked: pageStack.pop()
-        }
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: page.live ? (tracker.live.meters/1000).toFixed(2)+" km   ·   "+F.duration(tracker.live.ms) : "Saved route"
-            color: "#ecf6f5"
         }
     }
     Trace {
@@ -41,6 +41,7 @@ Page {
         anchors.bottom: parent.bottom
         width: parent.width
         spacing: Theme.paddingMedium
+        Item { width: 1; height: Theme.paddingSmall }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.paddingMedium
@@ -51,7 +52,7 @@ Page {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "openstreetmap.org/copyright"
-            color: "#9bc0c6"
+            color: Chart.colors.muted
             font.pixelSize: Theme.fontSizeTiny
         }
         Item { width: 1; height: Theme.paddingSmall }

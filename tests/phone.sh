@@ -26,6 +26,10 @@ if [ -f "$atlas" ]; then ln -s "$atlas" data/harbour-routes/harbour-routes/; fi
 mount --bind "$base/docs" /home/defaultuser/Documents
 for name in harbour-routes harbour-oura; do
     cp -R /usr/share/$name/qml "$name"
+    if [ "$name" = harbour-routes ]; then
+        sed -i '/id: root/a\    function pressAction() { action.triggered() }
+            /objectName: "recordAction"/a\            id: action' "$name/CoverPage.qml"
+    fi
     sed -i '$d' "$name/$name.qml"
     cat probe.qmlpart >> "$name/$name.qml"
     echo '}' >> "$name/$name.qml"
@@ -37,7 +41,7 @@ for name in harbour-routes harbour-oura harbour-routes; do
     (sleep 28; kill "$pid" 2>/dev/null || true) &
     guard=$!
     wait "$pid"
-    if [ "$name" = harbour-routes ]; then journalctl -b -t harbour-routes -n 27 --no-pager; fi
+    if [ "$name" = harbour-routes ]; then journalctl -b -t harbour-routes -n 40 --no-pager; fi
     kill "$guard" 2>/dev/null || true
 done
 ls docs/Routes

@@ -1,13 +1,16 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "Chart.js" as Chart
 import "Format.js" as F
 
 Page {
     id: page
-    backgroundColor: "#0a1d28"
+    backgroundColor: Chart.colors.bg
     property var live: tracker.live
     property bool recording: live.id > 0
-    property string sport: "Run"
+    property string sport
+    signal sportSelected(string choice)
+    showNavigationIndicator: false
     property var week: F.week(tracker.history)
     property var trace: []
     Connections {
@@ -28,55 +31,75 @@ Page {
         onTriggered: page.redraw()
         triggeredOnStart: true
     }
+    PageTitleBar {
+        id: headerBar
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            leftMargin: Theme.horizontalPageMargin
+            rightMargin: Theme.horizontalPageMargin
+        }
+        title: page.recording ? page.live.sport : "Routes"
+        detail: page.recording ? "Session" : ""
+    }
     SilicaListView {
         id: list
-        anchors.fill: parent
+        anchors { top: headerBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        clip: true
         model: page.recording ? [] : tracker.history
         header: Column {
             width: page.width
             spacing: Theme.paddingLarge
-            PageHeader { title: page.recording ? page.live.sport : "Routes" }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                font.pixelSize: Theme.fontSizeSmall
-                color: "#67edcd"
-                text: !page.recording ? "LAST 7 DAYS" : !tracker.running ? "PAUSED"
-                      : page.live.accuracy ? "GPS   ± " + Math.round(page.live.accuracy) + " m" : "Waiting for GPS"
+            Item { width: 1; height: 1 }
+            Card {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2*x
+                Row {
+                    width: parent.width
+                    Label {
+                        width: parent.width * 0.46
+                        text: page.recording ? (tracker.running ? "Recording" : "Paused") : "Last 7 days"
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.bold: true
+                        color: Chart.colors.ink
+                    }
+                    Label {
+                        width: parent.width * 0.54
+                        horizontalAlignment: Text.AlignRight
+                        font.pixelSize: Theme.fontSizeSmall
+                        fontSizeMode: Text.HorizontalFit
+                        color: page.recording && !page.live.accuracy ? Chart.colors.wake : Chart.colors.good
+                        text: !page.recording ? "All activities" : !tracker.running ? "Ready to save"
+                              : page.live.accuracy ? "GPS ± " + Math.round(page.live.accuracy) + " m" : "Waiting for GPS"
+                    }
+                }
+                Stats { width: parent.width; workout: page.recording ? page.live : page.week }
+                DistanceChart {
+                    visible: !page.recording && page.week.count > 0
+                    samples: F.daily(tracker.history, new Date())
+                }
             }
-            Stats { width: parent.width; workout: page.recording ? page.live : page.week }
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width-2*x
                 wrapMode: Text.Wrap
-                color: "#ffb562"
+                color: Chart.colors.bad
                 visible: text.length > 0
                 text: tracker.message
             }
-            Row {
+            SectionTitle {
                 visible: !page.recording
-                width: parent.width-2*x
                 x: Theme.horizontalPageMargin
-                Repeater {
-                    model: ["Run","Walk","Ride","Hike"]
-                    delegate: BackgroundItem {
-                        width: parent.width/4
-                        height: Theme.itemSizeSmall
-                        onClicked: page.sport = modelData
-                        Label {
-                            anchors.centerIn: parent
-                            text: modelData
-                            color: page.sport === modelData ? "#67edcd" : "#9bc0c6"
-                        }
-                        Rectangle {
-                            width: parent.width*0.7
-                            height: 3
-                            anchors.bottom: parent.bottom
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            color: "#67edcd"
-                            visible: page.sport === modelData
-                        }
-                    }
-                }
+                width: parent.width-2*x
+                text: "New workout"
+            }
+            SportPicker {
+                visible: !page.recording
+                x: Theme.horizontalPageMargin
+                width: parent.width-2*x
+                sport: page.sport
+                onPicked: page.sportSelected(choice)
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -132,13 +155,18 @@ Page {
                     onClicked: pageStack.push(Qt.resolvedUrl("SyncPage.qml"))
                 }
             }
-            SectionHeader { visible: !page.recording; text: "Activity history" }
+            SectionTitle {
+                visible: !page.recording
+                x: Theme.horizontalPageMargin
+                width: parent.width-2*x
+                text: "Activity history"
+            }
             Label {
                 visible: !page.recording && !tracker.history.length
                 x: Theme.horizontalPageMargin
                 width: parent.width-2*x
                 wrapMode: Text.Wrap
-                color: "#9bc0c6"
+                color: Chart.colors.muted
                 font.pixelSize: Theme.fontSizeSmall
                 text: "Choose an activity and start outdoors. Leave Routes open while recording. Pause to save."
             }
@@ -147,17 +175,24 @@ Page {
             width: list.width
             height: Theme.itemSizeLarge
             onClicked: pageStack.push(Qt.resolvedUrl("Detail.qml"), {workout:modelData})
+            Rectangle {
+                x: Theme.horizontalPageMargin
+                width: parent.width-2*x
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Chart.colors.rule
+            }
             Column {
                 x: Theme.horizontalPageMargin
                 anchors.verticalCenter: parent.verticalCenter
-                Label { color: "#ecf6f5"; text: modelData.sport + "   ·   " + F.duration(modelData.ms) }
-                Label { color: "#9bc0c6"; text: modelData.date + "   " + modelData.time; font.pixelSize: Theme.fontSizeExtraSmall }
+                Label { color: Chart.colors.ink; font.pixelSize: Theme.fontSizeSmall; text: modelData.sport + "   ·   " + F.duration(modelData.ms) }
+                Label { color: Chart.colors.muted; text: modelData.date + "   " + modelData.time; font.pixelSize: Theme.fontSizeExtraSmall }
             }
             Label {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.horizontalPageMargin
                 anchors.verticalCenter: parent.verticalCenter
-                color: "#67edcd"
+                color: Chart.colors.good
                 text: (modelData.meters/1000).toFixed(2) + " km"
             }
         }

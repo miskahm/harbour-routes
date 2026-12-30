@@ -1,24 +1,32 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "Format.js" as F
-Column {
+import "Chart.js" as Chart
+
+Row {
     id: stats
     property var workout
-    readonly property bool weekly: workout.count !== undefined
-    spacing: Theme.paddingLarge
+    readonly property bool total: workout.count !== undefined
     Metric {
-        width: parent.width
-        value: (stats.workout.meters/1000).toFixed(2)
-        size: Theme.fontSizeHuge * 1.7
-        caption: "KILOMETRES"
+        width: parent.width * 0.33
+        labelAbove: false
+        label: "Distance"
+        value: (stats.workout.meters / 1000).toFixed(2)
+        unit: "km"
+        valueColor: Chart.colors.ink
     }
-    Row {
-        width: parent.width
-        Metric { width: parent.width/2; value: F.duration(stats.workout.ms); caption: "ACTIVE TIME" }
-        Metric {
-            width: parent.width/2
-            value: stats.weekly ? stats.workout.count : F.speed(stats.workout)
-            caption: stats.weekly ? "WORKOUTS" : stats.workout.sport === "Ride" ? "AVG KM/H" : "AVG MIN/KM"
-        }
+    Metric {
+        width: parent.width * 0.38
+        labelAbove: false
+        label: "Active time"
+        value: F.duration(stats.workout.ms)
+        valueColor: Chart.colors.ink
+    }
+    Metric {
+        width: parent.width * 0.29
+        labelAbove: false
+        label: stats.total ? "Workouts" : stats.workout.sport === "Ride" ? "Avg km/h" : "Avg min/km"
+        value: stats.total ? stats.workout.count : F.speed(stats.workout)
+        valueColor: Chart.colors.ink
     }
 }

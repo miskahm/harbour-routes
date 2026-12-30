@@ -1,8 +1,10 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "Chart.js" as Chart
 
 Dialog {
     id: dialog
+    backgroundColor: Chart.colors.bg
     property bool discard: false
     property int workoutId: 0
     acceptDestinationAction: PageStackAction.Pop

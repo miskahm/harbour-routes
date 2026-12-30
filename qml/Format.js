@@ -56,3 +56,17 @@ function progress(history, sport, today) {
     }
     return p
 }
+
+function daily(history, today) {
+    var days = [], keys = []
+    for (var i = 6; i >= 0; --i) {
+        var date = new Date(today.getFullYear(),today.getMonth(),today.getDate()-i)
+        keys.push(Qt.formatDate(date,"yyyy-MM-dd"))
+        days.push({label:Qt.formatDate(date,"ddd"), meters:0})
+    }
+    for (var j = 0; j < history.length; ++j) {
+        var day = keys.indexOf(history[j].date)
+        if (day >= 0) days[day].meters += history[j].meters
+    }
+    return days
+}

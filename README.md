@@ -2,11 +2,13 @@
 
 Native Qt 5.6 / Silica GPS recorder for Jolla Phone 2 (Sailfish 5.2 aarch64). The app requests Location and Documents. It has no network client or account. Sailfish can use its own positioning services according to system settings.
 
+![Dashboard, progress and cover with synthetic data](screenshots/routes.png)
+
 ## Record
 
 1. Enable positioning, open Routes and choose Run, Walk, Ride or Hike. Start outdoors. The active timer starts immediately. Wait for GPS accuracy to appear before setting off.
 2. Tap the map to expand. Drag to pan, use +/− to zoom, and tap Follow to centre again. The white dot marks the start and orange marks the most recent point. An approximate location can centre the map before a usable fix arrives.
-3. Keep the app open. The cover can pause and resume. Routes requests CPU keepalive while recording and releases it on pause. Closing the process stops recording. A recovered session opens paused.
+3. Keep the app open. On the home screen, tap the cover play action to start the selected sport (Run by default). The same action pauses and resumes that session. Open Routes to save or discard it. Routes requests CPU keepalive while recording and releases it on pause. Closing the process stops recording. A recovered session opens paused.
 4. Pause and Save to review the route, kilometre splits and averages. A session without GPS points saves time only. Tap an activity in history to reopen its route or export timestamped GPX 1.1. Use Progress for weekly distances, longest sessions and fastest average over at least 1 km by sport.
 
 The database is `~/.local/share/harbour-routes/harbour-routes/routes.db`. Accepted fixes and time are committed together. Without new points the timer is checkpointed every ten seconds. Fixes older than 15 seconds, fixes with unknown accuracy or uncertainty over 40 m, small jitter and unlikely speeds are filtered. A pause or gap over 30 seconds starts a separate GPX segment. GPS drift can still affect distance. The map shows streets, paths and selected features, without routing or turn instructions.

@@ -3,6 +3,8 @@
         running: true
         repeat: true
         property int step: 0
+        property var testCover
+        property int sessionId: 0
         onTriggered: {
             step++
             var isRing = typeof oura !== "undefined"
@@ -34,7 +36,21 @@
             if (step === 7) {
                 console.log("QA progress",pageStack.currentPage.summary.meters,pageStack.currentPage.summary.ms)
                 pageStack.pop(null,PageStackAction.Immediate)
-                tracker.start("Run")
+                pageStack.currentPage.sportSelected("Walk")
+                testCover = window.cover.createObject(pageStack.currentPage, {width:330, height:530})
+                console.log("QA cover sport",testCover.sport)
+                testCover.pressAction()
+                sessionId = tracker.live.id
+                console.log("QA cover start",tracker.running,tracker.live.sport)
+            }
+            if (step === 8) {
+                testCover.pressAction()
+                console.log("QA cover pause",!tracker.running,tracker.live.id===sessionId)
+            }
+            if (step === 9) {
+                testCover.pressAction()
+                console.log("QA cover resume",tracker.running,tracker.live.id===sessionId)
+                testCover.destroy()
             }
             if (step >= 10 && step < 40) {
                 if (!tracker.live.accuracy && step < 39) return

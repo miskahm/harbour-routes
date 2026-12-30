@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "Chart.js" as Chart
 
 Page {
     id: page
@@ -13,13 +14,27 @@ Page {
         target: Qt.application
         onStateChanged: if (Qt.application.state === Qt.ApplicationActive) page.refresh()
     }
+    backgroundColor: Chart.colors.bg
+    PageTitleBar {
+        id: headerBar
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            leftMargin: Theme.horizontalPageMargin
+            rightMargin: Theme.horizontalPageMargin
+        }
+        title: page.ring ? "Routes" : "Oura"
+        detail: "Local sync"
+    }
     SilicaListView {
-        anchors.fill: parent
+        anchors { top: headerBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        clip: true
         model: page.rows
         header: Column {
             width: page.width
             spacing: Theme.paddingMedium
-            PageHeader { title: page.ring ? "Routes" : "Oura" }
+            Item { width: 1; height: Theme.paddingSmall }
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2*x
@@ -49,7 +64,7 @@ Page {
                 visible: text.length > 0
                 text: page.result
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.highlightColor
+                color: Chart.colors.good
                 wrapMode: Text.Wrap
             }
             ValueButton {
@@ -57,7 +72,7 @@ Page {
                 description: page.snapshot.status
                 onClicked: page.refresh()
             }
-            SectionHeader { text: page.ring ? "Recorded workouts" : "Daily ring summaries" }
+            SectionTitle { x: Theme.horizontalPageMargin; width: parent.width-2*x; text: page.ring ? "Recorded workouts" : "Daily ring summaries" }
         }
         delegate: Column {
             x: Theme.horizontalPageMargin
@@ -65,7 +80,7 @@ Page {
             Label {
                 width: parent.width
                 text: modelData.date + (page.ring ? "   " + modelData.time + "   " + modelData.sport : "")
-                color: Theme.highlightColor
+                color: Chart.colors.good
             }
             Label {
                 width: parent.width

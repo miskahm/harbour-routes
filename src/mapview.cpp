@@ -87,7 +87,7 @@ struct Feature {
 };
 void MapView::render(QPainter& p, QSize size)
 {
-    p.fillRect(QRect(QPoint(), size), QColor("#162e39"));
+    p.fillRect(QRect(QPoint(), size), QColor("#1d1b19"));
     p.setRenderHint(QPainter::Antialiasing);
     QPointF half(size.width() / 2., size.height() / 2.);
     auto min = center - half / scale, max = center + half / scale;
@@ -128,7 +128,7 @@ void MapView::render(QPainter& p, QSize size)
             }
     }
     const char* colors[]
-        = { "#20483e", "#165271", "#30739b", "#807687", "#6b8080", "#819696", "#8794a2", "#d4ab77" };
+        = { "#254037", "#25445e", "#5986ab", "#766e64", "#66635c", "#837f75", "#a8a195", "#c9ab7f" };
     const double widths[] = { 0, 0, 2, 2, 1.8, 2.4, 4, 6 };
     double factor = qBound(.55, qSqrt(scale / 4800.), 2.2);
     for (int k = 0; k < 8; k++) {
@@ -174,9 +174,9 @@ void MapView::render(QPainter& p, QSize size)
             labels.append(rect);
             seen.insert(feat.name);
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor(13, 36, 49, 202));
+            p.setBrush(QColor(19, 17, 16, 215));
             p.drawRoundedRect(rect, 5, 5);
-            p.setPen(k >= 8 ? QColor("#ffe6bc") : QColor("#e2f1f3"));
+            p.setPen(k >= 8 ? QColor("#ffe6bc") : QColor("#efebe2"));
             p.drawText(rect, Qt::AlignCenter, feat.name);
         }
     }
@@ -193,7 +193,7 @@ void MapView::paint(QPainter* p)
         return;
     QPointF half(width() / 2, height() / 2);
     if (path.isEmpty() && area.isEmpty()) {
-        p->fillRect(QRectF(0, 0, width(), height()), QColor("#162e39"));
+        p->fillRect(QRectF(0, 0, width(), height()), QColor("#1d1b19"));
         return;
     }
     auto box = path.boundingRect();
@@ -219,7 +219,7 @@ void MapView::paint(QPainter* p)
     p->drawImage(0, 0, background);
     p->setRenderHint(QPainter::Antialiasing);
     if (path.isEmpty()) {
-        p->setPen(QPen(QColor("#fdbe74"), 3, Qt::DashLine));
+        p->setPen(QPen(QColor("#eda100"), 3, Qt::DashLine));
         p->setBrush(Qt::NoBrush);
         p->drawEllipse(half - offset * scale, 24, 24);
         return;
@@ -228,16 +228,16 @@ void MapView::paint(QPainter* p)
     for (auto pt : path)
         screen << half + (pt - center) * scale;
     for (int pass = 0; pass < 2; pass++) {
-        p->setPen(QPen(pass ? QColor("#51f6be") : QColor("#063c36"), pass ? 9 : 16, Qt::SolidLine,
+        p->setPen(QPen(pass ? QColor("#2ec48c") : QColor("#0b2a1d"), pass ? 9 : 16, Qt::SolidLine,
             Qt::RoundCap, Qt::RoundJoin));
         for (int i = 0; i < breaks.size(); i++) {
             int start = breaks[i], end = breaks.value(i + 1, screen.size());
             p->drawPolyline(screen.constData() + start, end - start);
         }
     }
-    p->setPen(QPen(QColor("#0d2832"), 4));
+    p->setPen(QPen(QColor("#131110"), 4));
     p->setBrush(Qt::white);
     p->drawEllipse(screen.first(), 13, 13);
-    p->setBrush(QColor("#ffac54"));
+    p->setBrush(QColor("#eda100"));
     p->drawEllipse(screen.last(), 15, 15);
 }
